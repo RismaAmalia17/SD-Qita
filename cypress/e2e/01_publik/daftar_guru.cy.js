@@ -59,15 +59,21 @@ describe('Pengujian Halaman Daftar Guru — Website SD Qita Purwokerto', () => {
 
   it('11 & 13. Tautan breadcrumb & navigasi kembali ke Beranda berfungsi', () => {
     cy.visit('/profil/guru');
-    cy.get('.jalur-navigasi-remah a[href="/profil"]').should('be.visible').click();
+    cy.get('h1.judul-halaman-sub').should('be.visible');
+    cy.get('.jalur-navigasi-remah a[href="/profil"]').should('be.visible');
+    cy.get('.jalur-navigasi-remah a[href="/profil"]').click();
     cy.url().should('include', '/profil');
 
     cy.visit('/profil/guru');
-    cy.get('.jalur-navigasi-remah a[href="/"]').should('be.visible').click();
+    cy.get('h1.judul-halaman-sub').should('be.visible');
+    cy.get('.jalur-navigasi-remah a[href="/"]').should('be.visible');
+    cy.get('.jalur-navigasi-remah a[href="/"]').click();
     cy.url().should('eq', `${Cypress.config('baseUrl')}/`);
 
     cy.visit('/profil/guru');
-    cy.get('#tautan-logo-sekolah').should('be.visible').click();
+    cy.get('h1.judul-halaman-sub').should('be.visible');
+    cy.get('#tautan-logo-sekolah').should('be.visible');
+    cy.get('#tautan-logo-sekolah').click();
     cy.url().should('eq', `${Cypress.config('baseUrl')}/`);
   });
 
