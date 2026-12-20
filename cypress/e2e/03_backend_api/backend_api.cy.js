@@ -884,7 +884,23 @@ describe('Backend API Automation Testing — Website SD Qita Purwokerto', () => 
         expect(res.status).to.eq(201);
         expect(res.body.sukses).to.eq(true);
         const id = res.body.data.id;
+        const noRegWwc = res.body.data.nomor_registrasi;
         cleanupIds.wawancara.push(id);
+
+        // Duplikasi jadwal wawancara aktif untuk nomor_registrasi sama ditolak (422)
+        apiReq({
+          method: 'POST',
+          url: `${API_BASE}/admin/wawancara`,
+          headers: authHeaders(adminToken),
+          body: {
+            nomor_registrasi: noRegWwc,
+            nama_calon_siswa: 'Rayyan Alfarezi',
+            tanggal_wawancara: '2026-12-23',
+          },
+        }).then((dup) => {
+          expect(dup.status).to.eq(422);
+          expect(dup.body.sukses).to.eq(false);
+        });
 
         apiReq({
           method: 'PUT',

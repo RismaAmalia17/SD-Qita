@@ -179,6 +179,92 @@ describe('Pengujian Halaman Wawancara (Admin) — Website SD Qita Purwokerto', (
     cy.get('.sd-admin-table tbody').should('not.contain.text', namaUji);
   });
 
+  it('Jadwalkan wawancara dari /admin/pendaftaran (Menunggu Verifikasi -> Jadwal Wawancara), anti-duplikat & tampil di Cek Status', () => {
+    const namaKandidat = `Kandidat Wawancara ${Date.now().toString().slice(-5)}`;
+
+    cy.env(['ADMIN_USERNAME', 'ADMIN_PASSWORD']).then(({ ADMIN_USERNAME, ADMIN_PASSWORD }) => {
+      cy.request({
+        method: 'POST',
+        url: '/api/auth/login',
+        body: { identitas: ADMIN_USERNAME, kata_sandi: ADMIN_PASSWORD },
+        log: false,
+      }).then((authRes) => {
+        const token = authRes.body.token;
+        const headers = { Authorization: `Bearer ${token}` };
+
+        // Buat pendaftar uji berstatus 'Menunggu Verifikasi'
+        cy.request({
+          method: 'POST',
+          url: '/api/admin/pendaftaran',
+          headers,
+          body: {
+            nama_lengkap_anak: namaKandidat,
+            jenis_kelamin: 'Perempuan',
+            tempat_lahir: 'Purwokerto',
+            tanggal_lahir: '2019-04-12',
+            nama_orang_tua_wali: 'Orang Tua Uji Wawancara',
+            nomor_whatsapp: '081234560001',
+            status_pembayaran: 'Lunas',
+            status_pendaftaran: 'Menunggu Verifikasi',
+          },
+        }).then((pRes) => {
+          expect(pRes.status).to.eq(201);
+          const idPendaftaran = pRes.body.data.id;
+          const noReg = pRes.body.data.nomor_registrasi;
+
+          cy.intercept('POST', '**/api/admin/wawancara').as('jadwalDariPendaftaran');
+
+          cy.visit('/admin/pendaftaran', {
+            onBeforeLoad(win) {
+              win.localStorage.setItem('sd_qita_token', token);
+              win.localStorage.setItem('sd_qita_pengguna', JSON.stringify(authRes.body.pengguna));
+            },
+          });
+
+          cy.contains('.sd-admin-table tbody tr', namaKandidat)
+            .find('button[title="Jadwalkan Wawancara Calon Siswa"]')
+            .click();
+
+          cy.get('.sd-admin-modal').should('be.visible').within(() => {
+            cy.contains('button', 'Simpan Jadwal').click();
+          });
+
+          cy.wait('@jadwalDariPendaftaran').then((ic) => {
+            expect(ic.response.statusCode).to.eq(201);
+            const idJadwal = ic.response.body.data.id;
+
+            // Pastikan status pendaftar pada tabel langsung menjadi 'Jadwal Wawancara' (bebas SQL 1265)
+            cy.contains('.sd-admin-table tbody tr', namaKandidat).should('contain.text', 'Jadwal Wawancara');
+
+            // Pastikan jadwal duplikat ditolak (422)
+            cy.request({
+              method: 'POST',
+              url: '/api/admin/wawancara',
+              headers,
+              failOnStatusCode: false,
+              body: {
+                nomor_registrasi: noReg,
+                nama_calon_siswa: namaKandidat,
+                tanggal_wawancara: '2026-12-28',
+              },
+            }).its('status').should('eq', 422);
+
+            // Pastikan calon siswa melihat jadwal melalui endpoint publik cek-status
+            cy.request(`/api/umum/cek-status-pendaftaran/${noReg}`).then((cekRes) => {
+              expect(cekRes.status).to.eq(200);
+              expect(cekRes.body.data.status_pendaftaran).to.eq('Jadwal Wawancara');
+              expect(cekRes.body.data.jadwal_wawancara).to.include('Ruang Ramah Anak');
+            });
+
+            // Cleanup
+            cy.request({ method: 'DELETE', url: `/api/admin/wawancara/${idJadwal}`, headers });
+            cy.request({ method: 'DELETE', url: `/api/admin/pendaftaran/${idPendaftaran}`, headers });
+          });
+        });
+      });
+    });
+  });
+
   it('Responsivitas (Desktop 1366x768, Tablet 768x1024, Mobile 375x812) & tanpa overflow/error JS', () => {
     const viewports = [
       { nama: 'Desktop', w: 1366, h: 768 },

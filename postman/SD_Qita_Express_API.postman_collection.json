@@ -2182,6 +2182,47 @@
           }
         },
         {
+          "name": "POST /api/admin/wawancara — Negative: Duplikasi Jadwal Calon Siswa Ditolak (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422 Duplikasi jadwal wawancara ditolak', () => pm.response.to.have.status(422));",
+                  "const j = pm.response.json();",
+                  "pm.test('sukses false & bebas SQLSTATE', () => {",
+                  "  pm.expect(j.sukses).to.eql(false);",
+                  "  pm.expect(j.pesan).to.not.include('SQLSTATE');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": "{{base_url}}/api/admin/wawancara",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nomor_registrasi\":\"{{dummy_ppdb_no_reg}}\",\"nama_calon_siswa\":\"Dummy Calon Siswa Postman\",\"tanggal_wawancara\":\"2026-12-28\",\"waktu_mulai\":\"10:00\"}"
+            }
+          }
+        },
+        {
           "name": "PUT /api/admin/wawancara/{{dummy_wawancara_id}} — Positive: Perbarui Hasil Wawancara Dummy",
           "event": [
             {

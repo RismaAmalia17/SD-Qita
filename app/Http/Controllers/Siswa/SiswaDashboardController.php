@@ -217,6 +217,9 @@ class SiswaDashboardController extends Controller
                 'nomor_whatsapp' => $siswaAktif->nomor_whatsapp ?? $pendaftar->nomor_whatsapp ?? '',
                 'alamat_domisili' => $siswaAktif->alamat ?? $pendaftar->alamat_domisili ?? '',
                 'status_siswa' => $siswaAktif->status_siswa ?? ($pendaftar->status_pendaftaran ?? 'Aktif'),
+                'wawancara' => \App\Models\JadwalWawancaraSiswa::where('nomor_registrasi', $nomorRegistrasi)
+                    ->orderByDesc('id')
+                    ->first(['tanggal_wawancara', 'waktu_mulai', 'lokasi_ruangan', 'pewawancara', 'status', 'hasil_wawancara', 'catatan_hasil']),
             ];
 
             return response()->json([

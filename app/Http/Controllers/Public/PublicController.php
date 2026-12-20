@@ -131,6 +131,35 @@ class PublicController extends Controller
         ])->toArray();
 
         $arr['status_dokumen'] = $statusDokumen;
+
+        if ($pendaftar->relationLoaded('wawancara') && $pendaftar->wawancara) {
+            $w = $pendaftar->wawancara;
+            $teksJadwal = trim($w->tanggal_wawancara . ($w->waktu_mulai ? ' pukul ' . $w->waktu_mulai . ' WIB' : ''));
+            if (!empty($w->lokasi_ruangan)) {
+                $teksJadwal .= ' — ' . $w->lokasi_ruangan;
+            }
+            if (!empty($w->status)) {
+                $teksJadwal .= ' (' . $w->status;
+                if (!empty($w->hasil_wawancara) && $w->hasil_wawancara !== 'Belum Ada') {
+                    $teksJadwal .= ' • Hasil: ' . $w->hasil_wawancara;
+                }
+                $teksJadwal .= ')';
+            }
+            $arr['jadwal_wawancara'] = $teksJadwal;
+            $arr['lokasi_wawancara'] = $w->lokasi_ruangan;
+            $arr['status_wawancara'] = $w->status;
+            $arr['hasil_wawancara'] = $w->hasil_wawancara;
+            $arr['detail_wawancara'] = [
+                'tanggal_wawancara' => $w->tanggal_wawancara,
+                'waktu_mulai' => $w->waktu_mulai,
+                'lokasi_ruangan' => $w->lokasi_ruangan,
+                'pewawancara' => $w->pewawancara,
+                'status' => $w->status,
+                'hasil_wawancara' => $w->hasil_wawancara,
+                'catatan_hasil' => $w->catatan_hasil,
+            ];
+        }
+
         return $arr;
     }
 
@@ -254,7 +283,9 @@ class PublicController extends Controller
 
     public function periksaStatusPendaftaran($nomorRegistrasi)
     {
-        $pendaftar = PendaftaranSiswaBaru::where('nomor_registrasi', strtoupper(trim($nomorRegistrasi)))->first();
+        $pendaftar = PendaftaranSiswaBaru::with('wawancara')
+            ->where('nomor_registrasi', strtoupper(trim($nomorRegistrasi)))
+            ->first();
 
         if (!$pendaftar) {
             return response()->json(['sukses' => false, 'pesan' => 'Nomor registrasi tidak ditemukan.'], 404);
@@ -263,6 +294,7 @@ class PublicController extends Controller
         if ($pendaftar->status_pembayaran !== 'Lunas') {
             app(MidtransService::class)->rekonsiliasiPpdbJikaPending($pendaftar);
             $pendaftar->refresh();
+            $pendaftar->load('wawancara');
         }
 
         return response()->json([

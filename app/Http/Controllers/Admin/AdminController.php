@@ -24,6 +24,7 @@ use App\Services\KeuanganSekolahService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 
@@ -430,7 +431,10 @@ class AdminController extends Controller
     public function hapusPendaftaran($id)
     {
         try {
-            $pendaftar = PendaftaranSiswaBaru::findOrFail($id);
+            $pendaftar = PendaftaranSiswaBaru::find($id);
+            if (!$pendaftar) {
+                return response()->json(['sukses' => false, 'pesan' => 'Data pendaftar tidak ditemukan.'], 404);
+            }
             foreach (['dokumen_kk', 'dokumen_akta', 'dokumen_foto', 'dokumen_ijazah_tk'] as $kol) {
                 $path = (string) ($pendaftar->{$kol} ?? '');
                 if ($path !== '' && str_starts_with($path, 'dokumen_ppdb/') && Storage::disk('local')->exists($path)) {
@@ -440,7 +444,8 @@ class AdminController extends Controller
             $pendaftar->delete();
             return response()->json(['sukses' => true, 'pesan' => 'Data pendaftar berhasil dihapus.']);
         } catch (\Throwable $e) {
-            return response()->json(['sukses' => false, 'pesan' => 'Gagal menghapus pendaftaran: ' . $e->getMessage()], 500);
+            Log::error('Gagal menghapus pendaftaran', ['id' => $id, 'exception' => get_class($e)]);
+            return response()->json(['sukses' => false, 'pesan' => 'Gagal menghapus pendaftaran.'], 500);
         }
     }
 
@@ -496,10 +501,17 @@ class AdminController extends Controller
     public function tambahJadwalWawancara(Request $request)
     {
         $validator = Validator::make($request->all(), [
+            'nomor_registrasi' => 'nullable|string|max:30',
             'nama_calon_siswa' => 'required|string|max:150',
+            'nama_orang_tua_wali' => 'nullable|string|max:150',
+            'nomor_whatsapp' => 'nullable|string|max:25',
             'tanggal_wawancara' => 'required|date',
+            'waktu_mulai' => 'nullable|string|max:10',
+            'lokasi_ruangan' => 'nullable|string|max:120',
+            'pewawancara' => 'nullable|string|max:120',
             'status' => 'nullable|in:Dijadwalkan,Selesai,Dibatalkan',
             'hasil_wawancara' => 'nullable|in:Belum Ada,Lolos,Pertimbangan,Tidak Lolos',
+            'catatan_hasil' => 'nullable|string|max:2000',
         ]);
 
         if ($validator->fails()) {
@@ -510,61 +522,162 @@ class AdminController extends Controller
         }
 
         try {
-            $data = $request->all();
-            $data['nomor_registrasi'] = !empty($data['nomor_registrasi'])
-                ? trim((string) $data['nomor_registrasi'])
-                : ('WWC-' . date('Y') . '-' . rand(1000, 9999));
-            $data['nama_orang_tua_wali'] = !empty($data['nama_orang_tua_wali']) ? $data['nama_orang_tua_wali'] : '-';
-            $data['nomor_whatsapp'] = !empty($data['nomor_whatsapp']) ? $data['nomor_whatsapp'] : '-';
-            $data['waktu_mulai'] = !empty($data['waktu_mulai']) ? substr(trim((string) $data['waktu_mulai']), 0, 10) : '08:30';
-            $data['lokasi_ruangan'] = !empty($data['lokasi_ruangan']) ? $data['lokasi_ruangan'] : 'Ruang Konsultasi & Observasi SD Qita';
-            $data['pewawancara'] = !empty($data['pewawancara']) ? $data['pewawancara'] : 'Tim Psikolog & Guru BK SD Qita';
-            $data['status'] = !empty($data['status']) ? $data['status'] : 'Dijadwalkan';
-            $data['hasil_wawancara'] = !empty($data['hasil_wawancara']) ? $data['hasil_wawancara'] : 'Belum Ada';
+            $hasil = DB::transaction(function () use ($request) {
+                $noReg = $request->filled('nomor_registrasi')
+                    ? strtoupper(trim((string) $request->input('nomor_registrasi')))
+                    : ('WWC-' . date('Y') . '-' . random_int(1000, 9999));
 
-            $jadwal = JadwalWawancaraSiswa::create($data);
+                $duplikatAktif = JadwalWawancaraSiswa::where('nomor_registrasi', $noReg)
+                    ->where('status', '!=', 'Dibatalkan')
+                    ->lockForUpdate()
+                    ->exists();
 
-            if (!empty($data['nomor_registrasi'])) {
-                PendaftaranSiswaBaru::where('nomor_registrasi', $data['nomor_registrasi'])
-                    ->where('status_pendaftaran', 'Menunggu Verifikasi')
-                    ->update(['status_pendaftaran' => 'Jadwalkan Wawancara']);
+                if ($duplikatAktif) {
+                    return ['duplikat' => true];
+                }
+
+                $payload = [
+                    'nomor_registrasi' => $noReg,
+                    'nama_calon_siswa' => trim((string) $request->input('nama_calon_siswa')),
+                    'nama_orang_tua_wali' => $request->filled('nama_orang_tua_wali')
+                        ? trim((string) $request->input('nama_orang_tua_wali'))
+                        : '-',
+                    'nomor_whatsapp' => $request->filled('nomor_whatsapp')
+                        ? trim((string) $request->input('nomor_whatsapp'))
+                        : '-',
+                    'tanggal_wawancara' => $request->input('tanggal_wawancara'),
+                    'waktu_mulai' => $request->filled('waktu_mulai')
+                        ? substr(trim((string) $request->input('waktu_mulai')), 0, 10)
+                        : '08:30',
+                    'lokasi_ruangan' => $request->filled('lokasi_ruangan')
+                        ? trim((string) $request->input('lokasi_ruangan'))
+                        : 'Ruang Konsultasi & Observasi SD Qita',
+                    'pewawancara' => $request->filled('pewawancara')
+                        ? trim((string) $request->input('pewawancara'))
+                        : 'Tim Psikolog & Guru BK SD Qita',
+                    'status' => $request->input('status') ?: 'Dijadwalkan',
+                    'hasil_wawancara' => $request->input('hasil_wawancara') ?: 'Belum Ada',
+                    'catatan_hasil' => $request->filled('catatan_hasil')
+                        ? trim((string) $request->input('catatan_hasil'))
+                        : null,
+                ];
+
+                $jadwal = JadwalWawancaraSiswa::create($payload);
+
+                // Gunakan nilai ENUM yang sah ('Jadwal Wawancara'), bukan 'Jadwalkan Wawancara'
+                PendaftaranSiswaBaru::where('nomor_registrasi', $noReg)
+                    ->whereIn('status_pendaftaran', ['Menunggu Pembayaran', 'Menunggu Verifikasi', 'Diverifikasi'])
+                    ->update(['status_pendaftaran' => 'Jadwal Wawancara']);
+
+                return ['duplikat' => false, 'jadwal' => $jadwal];
+            });
+
+            if ($hasil['duplikat'] ?? false) {
+                return response()->json([
+                    'sukses' => false,
+                    'pesan' => 'Calon siswa tersebut sudah memiliki jadwal wawancara aktif.',
+                ], 422);
             }
 
-            return response()->json(['sukses' => true, 'pesan' => 'Jadwal wawancara berhasil ditambahkan.', 'data' => $jadwal], 201);
+            return response()->json([
+                'sukses' => true,
+                'pesan' => 'Jadwal wawancara berhasil ditambahkan.',
+                'data' => $hasil['jadwal'],
+            ], 201);
         } catch (\Throwable $e) {
-            return response()->json(['sukses' => false, 'pesan' => 'Gagal menambah jadwal: ' . $e->getMessage()], 500);
+            Log::error('Gagal menambah jadwal wawancara', ['exception' => get_class($e)]);
+            return response()->json([
+                'sukses' => false,
+                'pesan' => 'Gagal menyimpan jadwal wawancara. Silakan periksa kembali data yang dimasukkan.',
+            ], 500);
         }
     }
 
     public function perbaruiJadwalWawancara(Request $request, $id)
     {
-        try {
-            $jadwal = JadwalWawancaraSiswa::findOrFail($id);
-            $data = $request->all();
-            $jadwal->update($data);
+        $validator = Validator::make($request->all(), [
+            'tanggal_wawancara' => 'nullable|date',
+            'waktu_mulai' => 'nullable|string|max:10',
+            'lokasi_ruangan' => 'nullable|string|max:120',
+            'pewawancara' => 'nullable|string|max:120',
+            'status' => 'nullable|in:Dijadwalkan,Selesai,Dibatalkan',
+            'hasil_wawancara' => 'nullable|in:Belum Ada,Lolos,Pertimbangan,Tidak Lolos',
+            'catatan_hasil' => 'nullable|string|max:2000',
+        ]);
 
-            if (isset($data['hasil_wawancara']) && $data['hasil_wawancara'] === 'Lolos') {
-                $pendaftar = PendaftaranSiswaBaru::where('nomor_registrasi', $jadwal->nomor_registrasi)->first();
-                if ($pendaftar) {
-                    $pendaftar->status_pendaftaran = 'Diterima';
-                    $pendaftar->save();
-                    $this->sinkronisasiKeDataSiswa($pendaftar);
+        if ($validator->fails()) {
+            return response()->json([
+                'sukses' => false,
+                'pesan' => 'Validasi perubahan jadwal gagal: ' . $validator->errors()->first(),
+            ], 422);
+        }
+
+        try {
+            $hasil = DB::transaction(function () use ($request, $id) {
+                $jadwal = JadwalWawancaraSiswa::lockForUpdate()->find($id);
+                if (!$jadwal) {
+                    return ['tidak_ada' => true];
                 }
+
+                $data = $request->only([
+                    'nama_calon_siswa',
+                    'nama_orang_tua_wali',
+                    'nomor_whatsapp',
+                    'tanggal_wawancara',
+                    'waktu_mulai',
+                    'lokasi_ruangan',
+                    'pewawancara',
+                    'status',
+                    'hasil_wawancara',
+                    'catatan_hasil',
+                ]);
+                if (isset($data['waktu_mulai'])) {
+                    $data['waktu_mulai'] = substr(trim((string) $data['waktu_mulai']), 0, 10);
+                }
+
+                $jadwal->update($data);
+
+                if (isset($data['hasil_wawancara']) && $data['hasil_wawancara'] === 'Lolos') {
+                    $pendaftar = PendaftaranSiswaBaru::where('nomor_registrasi', $jadwal->nomor_registrasi)
+                        ->lockForUpdate()
+                        ->first();
+                    if ($pendaftar) {
+                        $pendaftar->status_pendaftaran = 'Diterima';
+                        $pendaftar->save();
+                        $this->sinkronisasiKeDataSiswa($pendaftar);
+                    }
+                }
+
+                return ['tidak_ada' => false, 'jadwal' => $jadwal->fresh()];
+            });
+
+            if ($hasil['tidak_ada'] ?? false) {
+                return response()->json(['sukses' => false, 'pesan' => 'Jadwal wawancara tidak ditemukan.'], 404);
             }
 
-            return response()->json(['sukses' => true, 'pesan' => 'Jadwal wawancara berhasil diperbarui.']);
+            return response()->json([
+                'sukses' => true,
+                'pesan' => 'Jadwal wawancara berhasil diperbarui.',
+                'data' => $hasil['jadwal'],
+            ]);
         } catch (\Throwable $e) {
-            return response()->json(['sukses' => false, 'pesan' => 'Gagal memperbarui jadwal: ' . $e->getMessage()], 500);
+            Log::error('Gagal memperbarui jadwal wawancara', ['id' => $id, 'exception' => get_class($e)]);
+            return response()->json(['sukses' => false, 'pesan' => 'Gagal memperbarui jadwal wawancara.'], 500);
         }
     }
 
     public function hapusJadwalWawancara($id)
     {
         try {
-            JadwalWawancaraSiswa::findOrFail($id)->delete();
+            $jadwal = JadwalWawancaraSiswa::find($id);
+            if (!$jadwal) {
+                return response()->json(['sukses' => false, 'pesan' => 'Jadwal wawancara tidak ditemukan.'], 404);
+            }
+            $jadwal->delete();
             return response()->json(['sukses' => true, 'pesan' => 'Jadwal wawancara berhasil dihapus.']);
         } catch (\Throwable $e) {
-            return response()->json(['sukses' => false, 'pesan' => 'Gagal menghapus jadwal: ' . $e->getMessage()], 500);
+            Log::error('Gagal menghapus jadwal wawancara', ['id' => $id, 'exception' => get_class($e)]);
+            return response()->json(['sukses' => false, 'pesan' => 'Gagal menghapus jadwal wawancara.'], 500);
         }
     }
 
@@ -660,10 +773,15 @@ class AdminController extends Controller
     public function hapusSiswa($id)
     {
         try {
-            DataSiswaAktif::findOrFail($id)->delete();
+            $siswa = DataSiswaAktif::find($id);
+            if (!$siswa) {
+                return response()->json(['sukses' => false, 'pesan' => 'Data siswa tidak ditemukan.'], 404);
+            }
+            $siswa->delete();
             return response()->json(['sukses' => true, 'pesan' => 'Data siswa berhasil dihapus.']);
         } catch (\Throwable $e) {
-            return response()->json(['sukses' => false, 'pesan' => 'Gagal menghapus siswa: ' . $e->getMessage()], 500);
+            Log::error('Gagal menghapus siswa', ['id' => $id, 'exception' => get_class($e)]);
+            return response()->json(['sukses' => false, 'pesan' => 'Gagal menghapus data siswa.'], 500);
         }
     }
 
@@ -1049,6 +1167,9 @@ class AdminController extends Controller
             };
 
             $noTagihan = sprintf('%s-%s-%s-%s', $prefix, $noReg, date('Y'), date('m'));
+            if (TagihanSiswa::where('nomor_tagihan', $noTagihan)->exists()) {
+                $noTagihan .= '-' . strtoupper(substr(uniqid(), -4));
+            }
 
             $siswaInfo = $resolusi['siswa'] ?? [];
             $masterTarif = $resolusi['master_tarif'] ?? null;
@@ -1148,10 +1269,15 @@ class AdminController extends Controller
     public function hapusTagihan($id)
     {
         try {
-            TagihanSiswa::findOrFail($id)->delete();
+            $tagihan = TagihanSiswa::find($id);
+            if (!$tagihan) {
+                return response()->json(['sukses' => false, 'pesan' => 'Tagihan tidak ditemukan.'], 404);
+            }
+            $tagihan->delete();
             return response()->json(['sukses' => true, 'pesan' => 'Tagihan berhasil dihapus.']);
         } catch (\Throwable $e) {
-            return response()->json(['sukses' => false, 'pesan' => 'Gagal menghapus tagihan: ' . $e->getMessage()], 500);
+            Log::error('Gagal menghapus tagihan', ['id' => $id, 'exception' => get_class($e)]);
+            return response()->json(['sukses' => false, 'pesan' => 'Gagal menghapus tagihan.'], 500);
         }
     }
 
@@ -1435,7 +1561,10 @@ class AdminController extends Controller
         $siswaAda = DataSiswaAktif::where('nomor_registrasi', $pendaftar->nomor_registrasi)->first();
 
         if (!$siswaAda) {
-            $nisnOtomatis = 'NISN-' . rand(10000000, 99999999);
+            do {
+                $nisnOtomatis = 'NISN-' . random_int(10000000, 99999999);
+            } while (DataSiswaAktif::where('nisn', $nisnOtomatis)->exists());
+
             DataSiswaAktif::create([
                 'nisn' => $nisnOtomatis,
                 'nomor_registrasi' => $pendaftar->nomor_registrasi,
@@ -1445,7 +1574,7 @@ class AdminController extends Controller
                 'tempat_lahir' => $pendaftar->tempat_lahir,
                 'tanggal_lahir' => $pendaftar->tanggal_lahir,
                 'kelas' => 'Kelas 1',
-                'program' => $pendaftar->pilihan_program ?: 'Reguler',
+                'program' => $pendaftar->pilihan_program ?: 'Reguler Bilingual Berkarakter',
                 'jalur_pendaftaran' => $pendaftar->jalur_pendaftaran ?: 'Reguler',
                 'gelombang_pendaftaran' => $pendaftar->gelombang_pendaftaran ?: 'Gelombang 1',
                 'kategori_pendampingan' => $pendaftar->kategori_pendampingan,
