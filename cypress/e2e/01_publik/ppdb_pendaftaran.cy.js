@@ -127,7 +127,7 @@ describe('Pengujian Halaman Pendaftaran PPDB — Website SD Qita Purwokerto', ()
       });
 
       // Verifikasi data benar-benar tersimpan di database via API cek status
-      cy.request(`http://127.0.0.1:5000/api/umum/cek-status-pendaftaran/${noReg}`).then((res) => {
+      cy.request(`/api/umum/cek-status-pendaftaran/${noReg}`).then((res) => {
         expect(res.status).to.eq(200);
         expect(res.body.sukses).to.eq(true);
         expect(res.body.data.nama_lengkap_anak).to.eq(namaUji);

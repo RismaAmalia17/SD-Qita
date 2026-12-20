@@ -127,7 +127,7 @@ describe('Pengujian Halaman Login Admin — Website SD Qita Purwokerto', () => {
         // 20. Verifikasi token JWT diterima backend terproteksi
         cy.request({
           method: 'GET',
-          url: 'http://127.0.0.1:5000/api/profil',
+          url: '/api/profil',
           headers: { Authorization: `Bearer ${token}` },
         }).then((res) => {
           expect(res.status).to.eq(200);
@@ -160,7 +160,7 @@ describe('Pengujian Halaman Login Admin — Website SD Qita Purwokerto', () => {
     // 23. Token tidak valid ditolak backend (401)
     cy.request({
       method: 'GET',
-      url: 'http://127.0.0.1:5000/api/profil',
+      url: '/api/profil',
       headers: { Authorization: 'Bearer token.tidak.valid' },
       failOnStatusCode: false,
     }).its('status').should('eq', 401);
@@ -170,14 +170,14 @@ describe('Pengujian Halaman Login Admin — Website SD Qita Purwokerto', () => {
       if (SISWA_USERNAME && SISWA_PASSWORD) {
         cy.request({
           method: 'POST',
-          url: 'http://127.0.0.1:5000/api/auth/login',
+          url: '/api/auth/login',
           body: { identitas: SISWA_USERNAME, kata_sandi: SISWA_PASSWORD },
           failOnStatusCode: false,
         }).then((res) => {
           if (res.status === 200 && res.body.token) {
             cy.request({
               method: 'GET',
-              url: 'http://127.0.0.1:5000/api/admin/pendaftaran',
+              url: '/api/admin/pendaftaran',
               headers: { Authorization: `Bearer ${res.body.token}` },
               failOnStatusCode: false,
             }).its('status').should('be.oneOf', [401, 403]);

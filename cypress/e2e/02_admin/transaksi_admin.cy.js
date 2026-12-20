@@ -3,7 +3,7 @@ describe('Pengujian Modul Transaksi Pembayaran (Admin) — Website SD Qita Purwo
     return cy.env(['ADMIN_USERNAME', 'ADMIN_PASSWORD']).then(({ ADMIN_USERNAME, ADMIN_PASSWORD }) => {
       return cy.request({
         method: 'POST',
-        url: 'http://127.0.0.1:5000/api/auth/login',
+        url: '/api/auth/login',
         body: { identitas: ADMIN_USERNAME, kata_sandi: ADMIN_PASSWORD },
         log: false,
       }).then((res) => {

@@ -3,7 +3,7 @@ describe('Pengujian Modul Data Siswa (Admin) — Website SD Qita Purwokerto', ()
     return cy.env(['ADMIN_USERNAME', 'ADMIN_PASSWORD']).then(({ ADMIN_USERNAME, ADMIN_PASSWORD }) => {
       return cy.request({
         method: 'POST',
-        url: 'http://127.0.0.1:5000/api/auth/login',
+        url: '/api/auth/login',
         body: { identitas: ADMIN_USERNAME, kata_sandi: ADMIN_PASSWORD },
         log: false,
       }).then((res) => {
@@ -181,7 +181,7 @@ describe('Pengujian Modul Data Siswa (Admin) — Website SD Qita Purwokerto', ()
         if (createdId) {
           cy.request({
             method: 'DELETE',
-            url: `http://127.0.0.1:5000/api/admin/siswa/${createdId}`,
+            url: `/api/admin/siswa/${createdId}`,
             headers: { Authorization: `Bearer ${authData.token}` },
           }).its('status').should('eq', 200);
         }
@@ -200,7 +200,7 @@ describe('Pengujian Modul Data Siswa (Admin) — Website SD Qita Purwokerto', ()
       // Setup data uji terisolasi lengkap via API
       cy.request({
         method: 'POST',
-        url: 'http://127.0.0.1:5000/api/admin/siswa',
+        url: '/api/admin/siswa',
         headers: { Authorization: `Bearer ${authData.token}` },
         body: {
           nisn: nisnUji,
@@ -292,7 +292,7 @@ describe('Pengujian Modul Data Siswa (Admin) — Website SD Qita Purwokerto', ()
     loginAdmin().then((authData) => {
       cy.request({
         method: 'POST',
-        url: 'http://127.0.0.1:5000/api/admin/siswa',
+        url: '/api/admin/siswa',
         headers: { Authorization: `Bearer ${authData.token}` },
         body: {
           nisn: nisnInklusi,
@@ -352,7 +352,7 @@ describe('Pengujian Modul Data Siswa (Admin) — Website SD Qita Purwokerto', ()
         // Bersihkan data uji siswa Inklusi
         cy.request({
           method: 'DELETE',
-          url: `http://127.0.0.1:5000/api/admin/siswa/${siswaId}`,
+          url: `/api/admin/siswa/${siswaId}`,
           headers: { Authorization: `Bearer ${authData.token}` },
         }).its('status').should('eq', 200);
       });

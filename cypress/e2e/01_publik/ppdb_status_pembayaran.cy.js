@@ -51,14 +51,14 @@ describe('Pengujian Halaman Status Pembayaran PPDB — Website SD Qita Purwokert
     // 1. Uji penolakan webhook dengan data tidak lengkap (400) & signature key tidak valid (403)
     cy.request({
       method: 'POST',
-      url: 'http://127.0.0.1:5000/api/midtrans-webhook',
+      url: '/api/midtrans-webhook',
       body: { order_id: '' },
       failOnStatusCode: false,
     }).its('status').should('eq', 400);
 
     cy.request({
       method: 'POST',
-      url: 'http://127.0.0.1:5000/api/midtrans-webhook',
+      url: '/api/midtrans-webhook',
       body: {
         order_id: 'PPDB-REG-2026-7792-TEST',
         status_code: '200',

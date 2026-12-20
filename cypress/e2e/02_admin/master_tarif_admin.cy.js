@@ -5,7 +5,7 @@ describe('Pengujian Modul Master Tarif Sekolah (Admin) — Website SD Qita Purwo
     return cy.env(['ADMIN_USERNAME', 'ADMIN_PASSWORD']).then(({ ADMIN_USERNAME, ADMIN_PASSWORD }) => {
       return cy.request({
         method: 'POST',
-        url: 'http://127.0.0.1:5000/api/auth/login',
+        url: '/api/auth/login',
         body: { identitas: ADMIN_USERNAME, kata_sandi: ADMIN_PASSWORD },
         log: false,
       }).then((res) => {
@@ -27,7 +27,7 @@ describe('Pengujian Modul Master Tarif Sekolah (Admin) — Website SD Qita Purwo
   const ambilSnapshotTarif = (authData, tahunAjaran, jalur, gelombang, kategori = null) => {
     return cy.request({
       method: 'GET',
-      url: 'http://127.0.0.1:5000/api/admin/master-tarif',
+      url: '/api/admin/master-tarif',
       qs: {
         tahun_ajaran: tahunAjaran,
         jalur_pendaftaran: jalur,
@@ -62,7 +62,7 @@ describe('Pengujian Modul Master Tarif Sekolah (Admin) — Website SD Qita Purwo
       snapshotPemulihan.forEach((snap) => {
         cy.request({
           method: 'POST',
-          url: 'http://127.0.0.1:5000/api/admin/master-tarif',
+          url: '/api/admin/master-tarif',
           headers: { Authorization: `Bearer ${authData.token}` },
           body: {
             tahun_ajaran: snap.tahun_ajaran,
@@ -225,7 +225,7 @@ describe('Pengujian Modul Master Tarif Sekolah (Admin) — Website SD Qita Purwo
 
       cy.request({
         method: 'GET',
-        url: 'http://127.0.0.1:5000/api/admin/master-tarif',
+        url: '/api/admin/master-tarif',
         qs: {
           tahun_ajaran: tahunUji,
           jalur_pendaftaran: 'Reguler',
@@ -466,7 +466,7 @@ describe('Pengujian Modul Master Tarif Sekolah (Admin) — Website SD Qita Purwo
       invalidPayloads.forEach((kasus) => {
         cy.request({
           method: 'POST',
-          url: 'http://127.0.0.1:5000/api/admin/master-tarif',
+          url: '/api/admin/master-tarif',
           headers: { Authorization: `Bearer ${authData.token}` },
           body: kasus.body,
           failOnStatusCode: false,

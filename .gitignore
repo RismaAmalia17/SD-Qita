@@ -38,3 +38,6 @@ Thumbs.db
 
 # Kunci sementara Microsoft Office
 ~$*
+
+# Hasil runner Postman/Newman (berisi respons & token sementara)
+postman/results/

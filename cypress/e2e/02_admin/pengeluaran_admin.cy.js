@@ -1,5 +1,5 @@
 describe('Pengujian Modul Pengelolaan Pengeluaran (Admin) — Website SD Qita Purwokerto', () => {
-  const API_BASE = 'http://127.0.0.1:5000/api';
+  const API_BASE = '/api';
 
   // PNG 1x1 pixel valid untuk simulasi nota/kuitansi tanpa data pribadi
   const PNG_VALID_BASE64 =

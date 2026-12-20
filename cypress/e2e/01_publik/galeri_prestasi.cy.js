@@ -28,6 +28,7 @@ describe('Pengujian Halaman Galeri Prestasi — Website SD Qita Purwokerto', () 
 
     const judulSet = new Set();
     cy.get('.grid-prestasi-kotak-foto .kartu-prestasi-kotak-item').should('have.length', 8).each(($card) => {
+      cy.wrap($card).scrollIntoView();
       cy.wrap($card).find('.lencana-kategori-atas-foto').should('be.visible').and('not.be.empty');
       cy.wrap($card).find('.lencana-tahun-atas-foto').should('be.visible').invoke('text').then((tahun) => {
         expect(tahun.trim()).to.match(/^\d{4}$/);

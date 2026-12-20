@@ -44,7 +44,7 @@ describe('Pengujian Halaman Pembayaran PPDB — Website SD Qita Purwokerto', () 
 
     cy.request({
       method: 'POST',
-      url: 'http://127.0.0.1:5000/api/umum/bayar-charge/REG-2026-1953',
+      url: '/api/umum/bayar-charge/REG-2026-1953',
       body: { metode: 'bca' },
       failOnStatusCode: false,
     }).then((res) => {

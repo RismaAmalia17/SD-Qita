@@ -3,7 +3,7 @@ describe('Pengujian Modul Manajemen Pengguna (Admin) — Website SD Qita Purwoke
     return cy.env(['ADMIN_USERNAME', 'ADMIN_PASSWORD']).then(({ ADMIN_USERNAME, ADMIN_PASSWORD }) => {
       return cy.request({
         method: 'POST',
-        url: 'http://127.0.0.1:5000/api/auth/login',
+        url: '/api/auth/login',
         body: { identitas: ADMIN_USERNAME, kata_sandi: ADMIN_PASSWORD },
         log: false,
       }).then((res) => {
@@ -25,7 +25,7 @@ describe('Pengujian Modul Manajemen Pengguna (Admin) — Website SD Qita Purwoke
   const buatAdminUjiApi = (authData, namaPengguna, namaLengkap, kataSandi) => {
     return cy.request({
       method: 'POST',
-      url: 'http://127.0.0.1:5000/api/admin/pengguna',
+      url: '/api/admin/pengguna',
       headers: { Authorization: `Bearer ${authData.token}` },
       body: {
         peran: 'admin',
@@ -43,7 +43,7 @@ describe('Pengujian Modul Manajemen Pengguna (Admin) — Website SD Qita Purwoke
   const hapusPenggunaUjiApi = (authData, id, peran = 'admin') => {
     return cy.request({
       method: 'DELETE',
-      url: `http://127.0.0.1:5000/api/admin/pengguna/${id}?peran=${peran}`,
+      url: `/api/admin/pengguna/${id}?peran=${peran}`,
       headers: { Authorization: `Bearer ${authData.token}` },
       failOnStatusCode: false,
     });
@@ -67,7 +67,7 @@ describe('Pengujian Modul Manajemen Pengguna (Admin) — Website SD Qita Purwoke
       antreanHapusPendaftarIds.forEach((id) => {
         cy.request({
           method: 'DELETE',
-          url: `http://127.0.0.1:5000/api/admin/pendaftaran/${id}`,
+          url: `/api/admin/pendaftaran/${id}`,
           headers: { Authorization: `Bearer ${authData.token}` },
           failOnStatusCode: false,
         });
@@ -258,7 +258,7 @@ describe('Pengujian Modul Manajemen Pengguna (Admin) — Website SD Qita Purwoke
       // Buat 1 data pendaftar uji natural yang belum memiliki akun
       cy.request({
         method: 'POST',
-        url: 'http://127.0.0.1:5000/api/admin/pendaftaran',
+        url: '/api/admin/pendaftaran',
         headers: { Authorization: `Bearer ${authData.token}` },
         body: {
           nama_lengkap_anak: 'Dimas Arya Saputra',
@@ -396,7 +396,7 @@ describe('Pengujian Modul Manajemen Pengguna (Admin) — Website SD Qita Purwoke
         // Verifikasi login menggunakan sandi baru berhasil (tanpa membocorkan sandi di log error)
         cy.request({
           method: 'POST',
-          url: 'http://127.0.0.1:5000/api/auth/login',
+          url: '/api/auth/login',
           body: { identitas: usernameUji, kata_sandi: sandiBaru },
           failOnStatusCode: false,
           log: false,
@@ -510,7 +510,7 @@ describe('Pengujian Modul Manajemen Pengguna (Admin) — Website SD Qita Purwoke
       // Backend menolak DELETE /api/admin/pengguna/1?peran=admin
       cy.request({
         method: 'DELETE',
-        url: 'http://127.0.0.1:5000/api/admin/pengguna/1?peran=admin',
+        url: '/api/admin/pengguna/1?peran=admin',
         headers: { Authorization: `Bearer ${authData.token}` },
         failOnStatusCode: false,
       }).then((delRes) => {
