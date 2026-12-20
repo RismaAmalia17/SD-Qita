@@ -1,0 +1,221 @@
+{
+  "url": "https://sd-qita-production.up.railway.app",
+  "specsCount": 30,
+  "totalTests": 175,
+  "totalPass": 175,
+  "totalFail": 0,
+  "passRate": "100.00%",
+  "totalDurationSec": 559.1,
+  "specs": [
+    {
+      "spec": "cypress\\e2e\\01_publik\\beranda.cy.js",
+      "tests": 6,
+      "passes": 6,
+      "failures": 0,
+      "durationSec": "13.9"
+    },
+    {
+      "spec": "cypress\\e2e\\01_publik\\daftar_guru.cy.js",
+      "tests": 5,
+      "passes": 5,
+      "failures": 0,
+      "durationSec": "11.6"
+    },
+    {
+      "spec": "cypress\\e2e\\01_publik\\fasilitas.cy.js",
+      "tests": 4,
+      "passes": 4,
+      "failures": 0,
+      "durationSec": "6.6"
+    },
+    {
+      "spec": "cypress\\e2e\\01_publik\\galeri_prestasi.cy.js",
+      "tests": 4,
+      "passes": 4,
+      "failures": 0,
+      "durationSec": "8.1"
+    },
+    {
+      "spec": "cypress\\e2e\\01_publik\\kegiatan_sekolah.cy.js",
+      "tests": 4,
+      "passes": 4,
+      "failures": 0,
+      "durationSec": "7.3"
+    },
+    {
+      "spec": "cypress\\e2e\\01_publik\\kontak.cy.js",
+      "tests": 2,
+      "passes": 2,
+      "failures": 0,
+      "durationSec": "3.5"
+    },
+    {
+      "spec": "cypress\\e2e\\01_publik\\kurikulum.cy.js",
+      "tests": 5,
+      "passes": 5,
+      "failures": 0,
+      "durationSec": "8.0"
+    },
+    {
+      "spec": "cypress\\e2e\\01_publik\\ppdb_bukti_pembayaran.cy.js",
+      "tests": 4,
+      "passes": 4,
+      "failures": 0,
+      "durationSec": "6.0"
+    },
+    {
+      "spec": "cypress\\e2e\\01_publik\\ppdb_cek_status.cy.js",
+      "tests": 4,
+      "passes": 4,
+      "failures": 0,
+      "durationSec": "7.4"
+    },
+    {
+      "spec": "cypress\\e2e\\01_publik\\ppdb_pembayaran.cy.js",
+      "tests": 6,
+      "passes": 6,
+      "failures": 0,
+      "durationSec": "11.0"
+    },
+    {
+      "spec": "cypress\\e2e\\01_publik\\ppdb_pendaftaran.cy.js",
+      "tests": 4,
+      "passes": 4,
+      "failures": 0,
+      "durationSec": "10.5"
+    },
+    {
+      "spec": "cypress\\e2e\\01_publik\\ppdb_status_pembayaran.cy.js",
+      "tests": 5,
+      "passes": 5,
+      "failures": 0,
+      "durationSec": "11.8"
+    },
+    {
+      "spec": "cypress\\e2e\\01_publik\\profil_sekolah.cy.js",
+      "tests": 4,
+      "passes": 4,
+      "failures": 0,
+      "durationSec": "6.0"
+    },
+    {
+      "spec": "cypress\\e2e\\01_publik\\program_unggulan.cy.js",
+      "tests": 5,
+      "passes": 5,
+      "failures": 0,
+      "durationSec": "7.5"
+    },
+    {
+      "spec": "cypress\\e2e\\01_publik\\sejarah.cy.js",
+      "tests": 5,
+      "passes": 5,
+      "failures": 0,
+      "durationSec": "7.0"
+    },
+    {
+      "spec": "cypress\\e2e\\01_publik\\visi_misi.cy.js",
+      "tests": 5,
+      "passes": 5,
+      "failures": 0,
+      "durationSec": "8.3"
+    },
+    {
+      "spec": "cypress\\e2e\\02_admin\\dashboard_admin.cy.js",
+      "tests": 5,
+      "passes": 5,
+      "failures": 0,
+      "durationSec": "12.4"
+    },
+    {
+      "spec": "cypress\\e2e\\02_admin\\laporan_admin.cy.js",
+      "tests": 4,
+      "passes": 4,
+      "failures": 0,
+      "durationSec": "20.5"
+    },
+    {
+      "spec": "cypress\\e2e\\02_admin\\login_admin.cy.js",
+      "tests": 6,
+      "passes": 6,
+      "failures": 0,
+      "durationSec": "15.9"
+    },
+    {
+      "spec": "cypress\\e2e\\02_admin\\master_tarif_admin.cy.js",
+      "tests": 8,
+      "passes": 8,
+      "failures": 0,
+      "durationSec": "40.4"
+    },
+    {
+      "spec": "cypress\\e2e\\02_admin\\pendaftaran_admin.cy.js",
+      "tests": 3,
+      "passes": 3,
+      "failures": 0,
+      "durationSec": "18.3"
+    },
+    {
+      "spec": "cypress\\e2e\\02_admin\\pengeluaran_admin.cy.js",
+      "tests": 9,
+      "passes": 9,
+      "failures": 0,
+      "durationSec": "55.9"
+    },
+    {
+      "spec": "cypress\\e2e\\02_admin\\pengguna_admin.cy.js",
+      "tests": 10,
+      "passes": 10,
+      "failures": 0,
+      "durationSec": "44.6"
+    },
+    {
+      "spec": "cypress\\e2e\\02_admin\\profil_sekolah_admin.cy.js",
+      "tests": 3,
+      "passes": 3,
+      "failures": 0,
+      "durationSec": "14.8"
+    },
+    {
+      "spec": "cypress\\e2e\\02_admin\\siswa_admin.cy.js",
+      "tests": 6,
+      "passes": 6,
+      "failures": 0,
+      "durationSec": "26.8"
+    },
+    {
+      "spec": "cypress\\e2e\\02_admin\\tabungan_admin.cy.js",
+      "tests": 4,
+      "passes": 4,
+      "failures": 0,
+      "durationSec": "15.5"
+    },
+    {
+      "spec": "cypress\\e2e\\02_admin\\transaksi_admin.cy.js",
+      "tests": 8,
+      "passes": 8,
+      "failures": 0,
+      "durationSec": "25.4"
+    },
+    {
+      "spec": "cypress\\e2e\\02_admin\\wawancara_admin.cy.js",
+      "tests": 3,
+      "passes": 3,
+      "failures": 0,
+      "durationSec": "20.3"
+    },
+    {
+      "spec": "cypress\\e2e\\03_backend_api\\backend_api.cy.js",
+      "tests": 31,
+      "passes": 31,
+      "failures": 0,
+      "durationSec": "107.5"
+    },
+    {
+      "spec": "cypress\\e2e\\03_backend_api\\express_gateway.cy.js",
+      "tests": 3,
+      "passes": 3,
+      "failures": 0,
+      "durationSec": "6.2"
+    }
+  ]
+}
