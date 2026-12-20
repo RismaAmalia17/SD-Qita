@@ -26,6 +26,8 @@ app.use(
     // Nonaktifkan CSP ketat agar Google Fonts, Midtrans Snap Sandbox, peta Leaflet & blob receipt tetap berjalan
     contentSecurityPolicy: false,
     crossOriginEmbedderPolicy: false,
+    // Kirim Origin sebagai Referer agar tile server OpenStreetMap tidak memblokir (HTTP 403)
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
   })
 );
 
