@@ -167,6 +167,7 @@ describe('Pengujian Halaman Pendaftaran PPDB — Website SD Qita Purwokerto', ()
       expect(interception.response.body.sukses).to.eq(true);
 
       const noReg = interception.response.body.nomor_registrasi;
+      const idReg = interception.response.body.data.id;
       expect(noReg).to.match(/^REG-\d{4}-\d{4}$/);
 
       // Verifikasi UI sukses & nomor registrasi + tautan lanjut pembayaran
@@ -186,6 +187,24 @@ describe('Pengujian Halaman Pendaftaran PPDB — Website SD Qita Purwokerto', ()
         expect(res.body.data.nomor_whatsapp).to.eq('081299998888');
         expect(res.body.data.pilihan_program).to.eq('Tahfidz & Pembiasaan Akhlak');
       });
+
+      // Bersihkan record dummy hasil pengujian UI agar database tetap bersih
+      if (idReg) {
+        cy.env(['ADMIN_USERNAME', 'ADMIN_PASSWORD']).then(({ ADMIN_USERNAME, ADMIN_PASSWORD }) => {
+          cy.request({
+            method: 'POST',
+            url: '/api/login-admin',
+            log: false,
+            body: { identitas: ADMIN_USERNAME, kata_sandi: ADMIN_PASSWORD },
+          }).then((adm) => {
+            cy.request({
+              method: 'DELETE',
+              url: `/api/admin/pendaftaran/${idReg}`,
+              headers: { Authorization: `Bearer ${adm.body.token}` },
+            });
+          });
+        });
+      }
     });
   });
 
@@ -263,24 +282,49 @@ describe('Pengujian Halaman Pendaftaran PPDB — Website SD Qita Purwokerto', ()
         expect(unauthRes.status).to.eq(401);
       });
 
-      cy.loginAdminApi().then((adminRes) => {
-        const token = adminRes.token;
+      cy.env(['ADMIN_USERNAME', 'ADMIN_PASSWORD']).then(({ ADMIN_USERNAME, ADMIN_PASSWORD }) => {
         cy.request({
-          method: 'GET',
-          url: `/api/admin/pendaftaran/${dataResp.id}/dokumen/akta`,
-          headers: { Authorization: `Bearer ${token}` },
-          encoding: 'binary',
-        }).then((dokRes) => {
-          expect(dokRes.status).to.eq(200);
-          expect(dokRes.headers['content-type']).to.include('image/png');
-        });
+          method: 'POST',
+          url: '/api/login-admin',
+          log: false,
+          body: { identitas: ADMIN_USERNAME, kata_sandi: ADMIN_PASSWORD },
+        }).then((adminRes) => {
+          const token = adminRes.body.token;
+          cy.request({
+            method: 'GET',
+            url: `/api/admin/pendaftaran/${dataResp.id}/dokumen/akta`,
+            headers: { Authorization: `Bearer ${token}` },
+            encoding: 'binary',
+          }).then((dokRes) => {
+            expect(dokRes.status).to.eq(200);
+            expect(dokRes.headers['content-type']).to.include('image/png');
+          });
 
-        cy.request({
-          method: 'DELETE',
-          url: `/api/admin/pendaftaran/${dataResp.id}`,
-          headers: { Authorization: `Bearer ${token}` },
-        }).then((delRes) => {
-          expect(delRes.status).to.eq(200);
+          // Pastikan Admin dapat membuka modal Edit & Detail serta melihat pratinjau dokumen di UI
+          cy.visit('/admin/pendaftaran', {
+            onBeforeLoad(win) {
+              win.localStorage.setItem('sd_qita_token', token);
+              win.localStorage.setItem('sd_qita_pengguna', JSON.stringify(adminRes.body.pengguna));
+            },
+          });
+          cy.contains('.sd-admin-table tbody tr', namaUji).find('button[title="Edit & Detail"]').click();
+          cy.get('.sd-admin-modal').should('be.visible').within(() => {
+            cy.contains('Berkas Dokumen Persyaratan PPDB').should('be.visible');
+            cy.contains('button', 'Kartu Keluarga (KK)').should('be.enabled').click();
+          });
+          cy.get('.sd-admin-modal img[alt*="Kartu Keluarga"]')
+            .should('be.visible')
+            .closest('.sd-admin-modal')
+            .contains('button', 'Tutup')
+            .click();
+
+          cy.request({
+            method: 'DELETE',
+            url: `/api/admin/pendaftaran/${dataResp.id}`,
+            headers: { Authorization: `Bearer ${token}` },
+          }).then((delRes) => {
+            expect(delRes.status).to.eq(200);
+          });
         });
       });
     });

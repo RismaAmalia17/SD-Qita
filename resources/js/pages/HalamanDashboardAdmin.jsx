@@ -5384,7 +5384,7 @@ export default function HalamanDashboardAdmin({ pengguna, onLogout }) {
       )}
 
       {pratinjauDokPpdb && (
-        <div className="sd-admin-modal-backdrop" style={{ zIndex: 1200 }} onClick={tutupDokumenPpdb}>
+        <div className="sd-admin-modal-backdrop" style={{ zIndex: 2500 }} onClick={tutupDokumenPpdb}>
           <div className="sd-admin-modal" style={{ maxWidth: '760px', width: '92%' }} onClick={(e) => e.stopPropagation()}>
             <div className="sd-admin-modal-header">
               <h3 className="sd-admin-modal-title">{pratinjauDokPpdb.judul}</h3>
