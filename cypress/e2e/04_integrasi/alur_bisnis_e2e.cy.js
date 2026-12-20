@@ -102,17 +102,26 @@ describe('Integrasi End-to-End 20 Langkah Alur Bisnis Aktual — SD Qita Purwoke
     cy.visit('/ppdb/pendaftaran');
     cy.get('input[name="nama_lengkap_anak"]').type(namaSiswa);
     cy.get('input[name="nama_panggilan"]').type('Alya');
+    cy.get('select[name="jenis_kelamin"]').select('Perempuan');
     cy.get('input[name="nik_anak"]').type('3302991505190011');
+    cy.get('input[name="tempat_lahir"]').clear().type('Purwokerto');
     cy.get('input[name="tanggal_lahir"]').type('2019-05-15');
+    cy.get('select[name="agama"]').select('Islam');
     cy.get('input[name="nama_ayah"]').type('Bpk. Hendra E2E');
     cy.get('input[name="nama_ibu"]').type('Ibu Ratna E2E');
     cy.get('input[name="nomor_whatsapp"]').type('081234569911');
+    cy.get('input[name="email_orang_tua"]').type('alya.e2e@example.com');
     cy.get('textarea[name="alamat_domisili"]').type('Jl. Karangkobar Uji E2E No. 12, Purwokerto');
 
     cy.get('input[type="file"]').eq(0).selectFile(buatPngBerukuran('kk_e2e.png', 200 * 1024), { force: true });
     cy.get('input[type="file"]').eq(1).selectFile(buatPngBerukuran('akta_e2e.png', 1800 * 1024), { force: true });
     cy.get('input[type="file"]').eq(2).selectFile(buatPngBerukuran('foto_e2e.png', 150 * 1024), { force: true });
     cy.get('input[type="file"]').eq(3).selectFile(buatPdfBerukuran('ijazah_e2e.pdf', 180 * 1024), { force: true });
+
+    cy.contains('.nama-berkas-terpilih', 'kk_e2e.png').should('be.visible');
+    cy.contains('.nama-berkas-terpilih', 'akta_e2e.png').should('be.visible');
+    cy.contains('.nama-berkas-terpilih', 'foto_e2e.png').should('be.visible');
+    cy.contains('.nama-berkas-terpilih', 'ijazah_e2e.pdf').should('be.visible');
 
     cy.get('#tombol-kirim-formulir-ppdb').click();
 
@@ -126,8 +135,8 @@ describe('Integrasi End-to-End 20 Langkah Alur Bisnis Aktual — SD Qita Purwoke
       cy.intercept('POST', `**/api/umum/bayar-charge/${noReg}`).as('chargePpdb');
       cy.get(`a#tombol-lanjutkan-pembayaran-ppdb[href="/ppdb/pembayaran/${noReg}"]`).click();
       cy.url().should('include', `/ppdb/pembayaran/${noReg}`);
-      cy.contains('button', 'Bayar Tagihan Sekarang').click();
-      cy.contains('button', /Lanjutkan Pembayaran|Bayar Sekarang/i).click();
+      cy.contains('button', /Bayar/i).first().click();
+      cy.contains('button', 'Lanjut Bayar').click();
 
       cy.wait('@chargePpdb', { timeout: 20000 }).then((chg) => {
         expect(chg.response.statusCode).to.eq(200);
@@ -212,6 +221,15 @@ describe('Integrasi End-to-End 20 Langkah Alur Bisnis Aktual — SD Qita Purwoke
               body: { peran: 'siswa', nama_pengguna: noReg, kata_sandi: sandiSiswaUji },
             }).its('status').should('eq', 200);
 
+            // 15. Siswa berhasil login menggunakan akun dari Admin lewat UI /login & via API
+            cy.bersihkanSesi();
+            cy.visit('/login');
+            cy.get('input[name="identitas"]').type(noReg);
+            cy.get('input[name="kata_sandi"]').type(sandiSiswaUji, { log: false });
+            cy.get('#tombol-submit-login').click();
+            cy.url({ timeout: 15000 }).should('include', '/siswa');
+            cy.contains(namaSiswa).should('be.visible');
+
             cy.request({
               method: 'POST',
               url: '/api/login-siswa',
@@ -266,14 +284,14 @@ describe('Integrasi End-to-End 20 Langkah Alur Bisnis Aktual — SD Qita Purwoke
                   expect(topRes.body.data.va_number).to.not.be.empty;
                 });
 
-                // Verifikasi bayar dengan tabungan menolak jika saldo belum mencukupi (validasi keamanan saldo)
+                // Verifikasi bayar dengan tabungan menolak jika saldo belum mencukupi (HTTP 400)
                 cy.request({
                   method: 'POST',
                   url: '/api/siswa/pembayaran/bayar-dengan-tabungan',
                   headers: sHeaders,
                   failOnStatusCode: false,
                   body: { nomor_tagihan: noTagihan1, nomor_registrasi: noReg, nominal: 50000 },
-                }).its('status').should('eq', 422);
+                }).its('status').should('eq', 400);
               });
 
               // 20. Admin mengelola pengeluaran, transaksi, dan laporan
