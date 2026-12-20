@@ -16,7 +16,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "['admin_token','siswa_token','dummy_ppdb_id','dummy_ppdb_no_reg','dummy_wawancara_id','dummy_siswa_id','dummy_siswa_no_reg','dummy_admin_id','dummy_tagihan_id','dummy_pengeluaran_id','kat_pengeluaran_id','orig_nama_sekolah','orig_siswa_wa'].forEach((k) => {",
+                  "['admin_token','siswa_token','dummy_ppdb_id','dummy_ppdb_no_reg','dummy_doc_ppdb_id','dummy_doc_ppdb_no_reg','dummy_wawancara_id','dummy_siswa_id','dummy_siswa_no_reg','dummy_admin_id','dummy_tagihan_id','dummy_pengeluaran_id','kat_pengeluaran_id','orig_nama_sekolah','orig_siswa_wa'].forEach((k) => {",
                   "  pm.environment.unset(k);",
                   "  pm.collectionVariables.unset(k);",
                   "});"
@@ -934,6 +934,171 @@
               "raw": "{\"order_id\":\"PPDB-REG-2026-7792-FAKE\",\"status_code\":\"200\",\"gross_amount\":\"250000.00\",\"signature_key\":\"invalid-signature-hmac-512\",\"transaction_status\":\"settlement\"}"
             }
           }
+        },
+        {
+          "name": "POST /api/umum/pendaftaran-siswa-baru — Negative: Format / Magic Bytes Dokumen Palsu Ditolak (422)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const b64Fake = Buffer.from('TEKS_BUKAN_PNG_ASLI', 'utf8').toString('base64');",
+                  "pm.variables.set('dok_palsu_uri', 'data:image/png;base64,' + b64Fake);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422 Dokumen palsu ditolak', () => pm.response.to.have.status(422));",
+                  "const j = pm.response.json();",
+                  "pm.test('Tidak membocorkan SQLSTATE/Base64', () => {",
+                  "  pm.expect(j.sukses).to.eql(false);",
+                  "  pm.expect(j.pesan).to.not.include('SQLSTATE');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/umum/pendaftaran-siswa-baru",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nama_lengkap_anak\":\"Dummy Format Palsu\",\"nama_orang_tua_wali\":\"Wali Format Palsu\",\"dokumen_kk\":\"{{dok_palsu_uri}}\"}"
+            }
+          }
+        },
+        {
+          "name": "POST /api/umum/pendaftaran-siswa-baru — Negative: Ukuran Dokumen Melebihi 3 MB Ditolak (422)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const hdr = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');",
+                  "const pad = Buffer.alloc(3250000, 65);",
+                  "const bigUri = 'data:image/png;base64,' + Buffer.concat([hdr.subarray(0, hdr.length - 12), pad, hdr.subarray(hdr.length - 12)]).toString('base64');",
+                  "pm.variables.set('dok_over_3mb_uri', bigUri);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422 Ukuran >3MB ditolak', () => pm.response.to.have.status(422));",
+                  "const j = pm.response.json();",
+                  "pm.test('Pesan ramah batas 3 MB & bebas SQLSTATE', () => {",
+                  "  pm.expect(j.sukses).to.eql(false);",
+                  "  pm.expect(j.pesan).to.include('3 MB');",
+                  "  pm.expect(j.pesan).to.not.include('SQLSTATE');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/umum/pendaftaran-siswa-baru",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nama_lengkap_anak\":\"Dummy Over Limit\",\"nama_orang_tua_wali\":\"Wali Over Limit\",\"dokumen_kk\":\"{{dok_over_3mb_uri}}\"}"
+            }
+          }
+        },
+        {
+          "name": "POST /api/umum/pendaftaran-siswa-baru — Positive: Multi-Dokumen Realistis (>100KB, <=3MB) (201)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const basePng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');",
+                  "function makePngUri(bytes){",
+                  "  const pfx = basePng.subarray(0, basePng.length - 12);",
+                  "  const end = basePng.subarray(basePng.length - 12);",
+                  "  const t = Buffer.from('tEXt');",
+                  "  const d = Buffer.concat([Buffer.from('Doc\\0'), Buffer.alloc(bytes, 66)]);",
+                  "  const l = Buffer.alloc(4); l.writeUInt32BE(d.length, 0);",
+                  "  const cs = Buffer.concat([t, d]);",
+                  "  let crc = 0xffffffff; for(let i=0;i<cs.length;i++){ crc^=cs[i]; for(let b=0;b<8;b++) crc=(crc&1)?(crc>>>1)^0xedb88320:(crc>>>1); }",
+                  "  const cb = Buffer.alloc(4); cb.writeUInt32BE((crc^0xffffffff)>>>0, 0);",
+                  "  return 'data:image/png;base64,' + Buffer.concat([pfx, l, t, d, cb, end]).toString('base64');",
+                  "}",
+                  "const pdfUri = 'data:application/pdf;base64,' + Buffer.from('%PDF-1.4\\n%' + 'P'.repeat(140000) + '\\n%%EOF\\n', 'utf8').toString('base64');",
+                  "pm.variables.set('dok_kk_realistis', makePngUri(180000));",
+                  "pm.variables.set('dok_akta_realistis', makePngUri(1200000));",
+                  "pm.variables.set('dok_foto_realistis', makePngUri(120000));",
+                  "pm.variables.set('dok_ijazah_realistis', pdfUri);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201 Multi-dokumen realistis tersimpan tanpa SQLSTATE 1406', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test('Status dokumen lengkap & path/Base64 tidak bocor ke publik', () => {",
+                  "  pm.expect(j.sukses).to.eql(true);",
+                  "  pm.expect(j.data.dokumen_kk).to.eql(undefined);",
+                  "  pm.expect(j.data.status_dokumen.kk).to.eql(true);",
+                  "  pm.expect(j.data.status_dokumen.akta).to.eql(true);",
+                  "  pm.expect(j.data.status_dokumen.foto).to.eql(true);",
+                  "  pm.expect(j.data.status_dokumen.ijazah_tk).to.eql(true);",
+                  "  pm.environment.set('dummy_doc_ppdb_id', String(j.data.id));",
+                  "  pm.environment.set('dummy_doc_ppdb_no_reg', j.data.nomor_registrasi);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/umum/pendaftaran-siswa-baru",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nama_lengkap_anak\":\"Dummy Multi Dokumen Postman\",\"nama_panggilan\":\"MultiDok\",\"jenis_kelamin\":\"Perempuan\",\"tempat_lahir\":\"Banyumas\",\"tanggal_lahir\":\"2019-03-12\",\"nik_anak\":\"3302991203198888\",\"agama\":\"Islam\",\"nama_orang_tua_wali\":\"Wali Multi Dokumen\",\"nomor_whatsapp\":\"081211119999\",\"alamat_domisili\":\"Jl. Pengujian Dokumen No. 10 Purwokerto\",\"dokumen_kk\":\"{{dok_kk_realistis}}\",\"dokumen_akta\":\"{{dok_akta_realistis}}\",\"dokumen_foto\":\"{{dok_foto_realistis}}\",\"dokumen_ijazah_tk\":\"{{dok_ijazah_realistis}}\"}"
+            }
+          }
         }
       ]
     },
@@ -1398,6 +1563,34 @@
               "mode": "raw",
               "raw": "{\"nomorRegistrasi\":\"REG-2026-7792\",\"nominal\":50000,\"channel\":\"bca\"}"
             }
+          }
+        },
+        {
+          "name": "GET /api/admin/pendaftaran/{{dummy_doc_ppdb_id}}/dokumen/kk — Negative RBAC: Siswa Ditolak (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403 Siswa dilarang mengakses dokumen PPDB admin', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{siswa_token}}"
+              }
+            ],
+            "url": "{{base_url}}/api/admin/pendaftaran/{{dummy_doc_ppdb_id}}/dokumen/kk"
           }
         }
       ]
@@ -3292,6 +3485,63 @@
               }
             ],
             "url": "{{base_url}}/api/admin/pendaftaran/{{dummy_ppdb_id}}"
+          }
+        },
+        {
+          "name": "GET /api/admin/pendaftaran/{{dummy_doc_ppdb_id}}/dokumen/kk — Positive: Admin Lihat Dokumen Pendaftar (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 Admin berhasil mengambil berkas KK', () => pm.response.to.have.status(200));",
+                  "pm.test('Content-Type image/png', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('image/png'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "*/*"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": "{{base_url}}/api/admin/pendaftaran/{{dummy_doc_ppdb_id}}/dokumen/kk"
+          }
+        },
+        {
+          "name": "DELETE /api/admin/pendaftaran/{{dummy_doc_ppdb_id}} — Cleanup: Hapus Pendaftaran Multi-Dokumen Dummy",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 Cleanup pendaftaran dokumen dummy berhasil', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": "{{base_url}}/api/admin/pendaftaran/{{dummy_doc_ppdb_id}}"
           }
         }
       ]

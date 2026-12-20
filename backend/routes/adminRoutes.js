@@ -19,6 +19,12 @@ router.get('/statistik-dasbor', laravelHandler('/admin/statistik-dasbor'));
 // 2. Pendaftaran Siswa Baru (PPDB)
 router.get('/pendaftaran', laravelHandler('/admin/pendaftaran'));
 router.post('/pendaftaran', laravelHandler('/admin/pendaftaran'));
+router.get(
+  '/pendaftaran/:id/dokumen/:jenis',
+  laravelHandler((req) => `/admin/pendaftaran/${req.params.id}/dokumen/${encodeURIComponent(req.params.jenis)}`, {
+    binary: true,
+  })
+);
 router.put('/pendaftaran/:id', laravelHandler((req) => `/admin/pendaftaran/${req.params.id}`));
 router.put(
   '/pendaftaran/:id/status',

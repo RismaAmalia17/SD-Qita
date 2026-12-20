@@ -83,6 +83,7 @@ Route::prefix('admin')->middleware(['jwt.auth:admin'])->group(function () {
         // 2. Pendaftaran Siswa Baru (PPDB)
         Route::get('/pendaftaran', [AdminController::class, 'ambilDaftarPendaftaran']);
         Route::post('/pendaftaran', [AdminController::class, 'tambahPendaftaran']);
+        Route::get('/pendaftaran/{id}/dokumen/{jenis}', [AdminController::class, 'unduhDokumenPendaftaran']);
         Route::put('/pendaftaran/{id}', [AdminController::class, 'perbaruiPendaftaran']);
         Route::put('/pendaftaran/{id}/status', [AdminController::class, 'perbaruiStatusPendaftaran']);
         Route::delete('/pendaftaran/{id}', [AdminController::class, 'hapusPendaftaran']);

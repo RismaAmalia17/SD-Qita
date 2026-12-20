@@ -31,8 +31,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && (a2dismod mpm_event mpm_worker || true) \
     && a2enmod mpm_prefork rewrite headers \
     && { \
-        echo "upload_max_filesize=10M"; \
-        echo "post_max_size=12M"; \
+        echo "upload_max_filesize=12M"; \
+        echo "post_max_size=32M"; \
         echo "memory_limit=256M"; \
     } > /usr/local/etc/php/conf.d/sdqita-uploads.ini \
     && rm -rf /var/lib/apt/lists/*
@@ -60,7 +60,7 @@ RUN mkdir -p resources/views
 COPY docker/laravel/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN sed -i 's/\r$//' /usr/local/bin/entrypoint.sh \
     && chmod +x /usr/local/bin/entrypoint.sh \
-    && mkdir -p storage/app/bukti-pengeluaran storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
+    && mkdir -p storage/app/bukti-pengeluaran storage/app/private/dokumen_ppdb storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
     && chown -R www-data:www-data storage bootstrap/cache public/uploads
 
 EXPOSE 8000

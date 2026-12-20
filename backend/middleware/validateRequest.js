@@ -63,6 +63,45 @@ export function validatePendaftaranInput(req, res, next) {
     });
   }
 
+  const batasDokumenByte = 3 * 1024 * 1024;
+  const daftarDokumen = [
+    { key: 'dokumen_kk', label: 'Kartu Keluarga (KK)' },
+    { key: 'dokumen_akta', label: 'Akta Kelahiran' },
+    { key: 'dokumen_foto', label: 'Pasfoto Calon Siswa' },
+    { key: 'dokumen_ijazah_tk', label: 'Ijazah / Surat Keterangan TK' },
+  ];
+
+  for (const dok of daftarDokumen) {
+    const rawVal = req.body?.[dok.key];
+    if (rawVal === undefined || rawVal === null || rawVal === '') {
+      continue;
+    }
+
+    const teks = String(rawVal).trim();
+    const match = teks.match(/^data:(image\/(?:jpeg|jpg|png|webp)|application\/pdf);base64,([A-Za-z0-9+/=\s]+)$/i);
+    if (!match) {
+      return res.status(422).json({
+        sukses: false,
+        pesan: `Format berkas ${dok.label} tidak didukung. Gunakan gambar JPG, PNG, WEBP, atau PDF.`,
+      });
+    }
+
+    const base64Bersih = match[2].replace(/\s+/g, '');
+    const ukuranByte = Buffer.from(base64Bersih, 'base64').length;
+    if (ukuranByte === 0) {
+      return res.status(422).json({
+        sukses: false,
+        pesan: `Berkas ${dok.label} kosong atau rusak. Silakan pilih berkas lain.`,
+      });
+    }
+    if (ukuranByte > batasDokumenByte) {
+      return res.status(422).json({
+        sukses: false,
+        pesan: `Ukuran berkas ${dok.label} melebihi batas maksimal 3 MB. Silakan gunakan berkas yang lebih ringkas.`,
+      });
+    }
+  }
+
   return next();
 }
 

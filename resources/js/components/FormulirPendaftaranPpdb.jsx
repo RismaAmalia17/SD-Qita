@@ -97,6 +97,12 @@ export default function FormulirPendaftaranPpdb({ onPendaftaranBerhasil }) {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    if (file.size === 0) {
+      setPesanGalat(`Berkas ${file.name} kosong atau rusak. Silakan pilih berkas lain.`);
+      e.target.value = '';
+      return;
+    }
+
     // Maksimal 3MB
     const batasUkuran = 3 * 1024 * 1024;
     if (file.size > batasUkuran) {
@@ -106,8 +112,13 @@ export default function FormulirPendaftaranPpdb({ onPendaftaranBerhasil }) {
     }
 
     // Format yang diizinkan: JPG, PNG, WEBP, PDF
-    const formatDiizinkan = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
-    if (!formatDiizinkan.includes(file.type)) {
+    const formatDiizinkan = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'application/pdf'];
+    const ekstensiDiizinkan = ['.jpg', '.jpeg', '.png', '.webp', '.pdf'];
+    const namaLower = (file.name || '').toLowerCase();
+    const tipeLower = (file.type || '').toLowerCase();
+    const tipeValid = tipeLower ? formatDiizinkan.includes(tipeLower) : ekstensiDiizinkan.some((ext) => namaLower.endsWith(ext));
+
+    if (!tipeValid) {
       setPesanGalat(`Format berkas ${file.name} tidak didukung. Mohon gunakan format JPG, PNG, atau PDF.`);
       e.target.value = '';
       return;
@@ -116,9 +127,13 @@ export default function FormulirPendaftaranPpdb({ onPendaftaranBerhasil }) {
     setPesanGalat('');
     const ukuranKb = (file.size / 1024).toFixed(0);
     const ukuranTeks = file.size > 1024 * 1024 ? `${(file.size / (1024 * 1024)).toFixed(2)} MB` : `${ukuranKb} KB`;
-    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+    const isPdf = tipeLower === 'application/pdf' || namaLower.endsWith('.pdf');
 
     const pembaca = new FileReader();
+    pembaca.onerror = () => {
+      setPesanGalat(`Gagal membaca berkas ${file.name}. Silakan coba pilih berkas lain.`);
+      e.target.value = '';
+    };
     pembaca.onload = () => {
       setDokumen((lama) => ({
         ...lama,

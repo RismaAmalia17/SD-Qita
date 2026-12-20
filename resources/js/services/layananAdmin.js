@@ -87,6 +87,24 @@ export async function hapusPendaftaranApi(id) {
   });
 }
 
+export async function ambilBlobDokumenPendaftaranApi(id, jenis) {
+  try {
+    const token = localStorage.getItem('sd_qita_token');
+    const res = await fetch(`${BASIS_URL}/pendaftaran/${id}/dokumen/${encodeURIComponent(jenis)}`, {
+      headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+    });
+    if (!res.ok) {
+      return { sukses: false, pesan: 'Berkas dokumen tidak tersedia atau tidak dapat diakses.' };
+    }
+    const blob = await res.blob();
+    return { sukses: true, url: URL.createObjectURL(blob), mime: blob.type };
+  } catch (e) {
+    return { sukses: false, pesan: 'Gagal memuat dokumen pendaftar.' };
+  }
+}
+
 // 3. WAWANCARA & OBSERVASI
 export async function ambilDaftarWawancaraApi(filter = {}) {
   const q = new URLSearchParams();

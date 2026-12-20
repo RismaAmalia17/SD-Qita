@@ -24,6 +24,7 @@ use App\Services\KeuanganSekolahService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 
 class AdminController extends Controller
@@ -226,7 +227,23 @@ class AdminController extends Controller
                 $q->where('status_pendaftaran', $request->status);
             }
 
-            $data = $q->orderBy('dibuat_pada', 'desc')->get();
+            $data = $q->orderBy('dibuat_pada', 'desc')->get()->map(function ($item) {
+                $statusDok = [
+                    'kk' => !empty($item->dokumen_kk),
+                    'akta' => !empty($item->dokumen_akta),
+                    'foto' => !empty($item->dokumen_foto),
+                    'ijazah_tk' => !empty($item->dokumen_ijazah_tk),
+                ];
+                $arr = $item->makeHidden([
+                    'kata_sandi',
+                    'dokumen_kk',
+                    'dokumen_akta',
+                    'dokumen_foto',
+                    'dokumen_ijazah_tk',
+                ])->toArray();
+                $arr['status_dokumen'] = $statusDok;
+                return $arr;
+            });
 
             return response()->json([
                 'sukses' => true,
@@ -276,8 +293,20 @@ class AdminController extends Controller
     public function perbaruiPendaftaran(Request $request, $id)
     {
         try {
-            $pendaftar = PendaftaranSiswaBaru::findOrFail($id);
-            $data = $request->all();
+            $pendaftar = PendaftaranSiswaBaru::find($id);
+            if (!$pendaftar) {
+                return response()->json(['sukses' => false, 'pesan' => 'Data pendaftar tidak ditemukan.'], 404);
+            }
+
+            $data = $request->except([
+                'id',
+                'nomor_registrasi',
+                'dokumen_kk',
+                'dokumen_akta',
+                'dokumen_foto',
+                'dokumen_ijazah_tk',
+                'status_dokumen',
+            ]);
 
             if (!empty($data['kata_sandi']) && !str_starts_with($data['kata_sandi'], '$2y$')) {
                 $data['kata_sandi'] = Hash::make($data['kata_sandi']);
@@ -292,8 +321,64 @@ class AdminController extends Controller
 
             return response()->json(['sukses' => true, 'pesan' => 'Data pendaftar berhasil diperbarui.']);
         } catch (\Throwable $e) {
-            return response()->json(['sukses' => false, 'pesan' => 'Gagal memperbarui pendaftaran: ' . $e->getMessage()], 500);
+            return response()->json(['sukses' => false, 'pesan' => 'Gagal memperbarui pendaftaran.'], 500);
         }
+    }
+
+    /**
+     * Menampilkan/mengunduh berkas dokumen PPDB secara aman khusus Admin terotorisasi JWT.
+     */
+    public function unduhDokumenPendaftaran($id, $jenis)
+    {
+        $petaKolom = [
+            'kk' => 'dokumen_kk',
+            'akta' => 'dokumen_akta',
+            'foto' => 'dokumen_foto',
+            'ijazah_tk' => 'dokumen_ijazah_tk',
+        ];
+
+        $jenisKey = strtolower(trim((string) $jenis));
+        if (!isset($petaKolom[$jenisKey])) {
+            return response()->json(['sukses' => false, 'pesan' => 'Jenis dokumen tidak valid.'], 422);
+        }
+
+        $pendaftar = PendaftaranSiswaBaru::find($id);
+        if (!$pendaftar) {
+            return response()->json(['sukses' => false, 'pesan' => 'Data pendaftar tidak ditemukan.'], 404);
+        }
+
+        $nilai = trim((string) ($pendaftar->{$petaKolom[$jenisKey]} ?? ''));
+        if ($nilai === '') {
+            return response()->json(['sukses' => false, 'pesan' => 'Berkas dokumen belum diunggah oleh pendaftar.'], 404);
+        }
+
+        // 1. Data URI Base64 historis
+        if (preg_match('/^data:(image\/[a-zA-Z0-9+.-]+|application\/pdf);base64,([A-Za-z0-9+\/=\s]+)$/i', $nilai, $m)) {
+            $bin = base64_decode(preg_replace('/\s+/', '', $m[2]), true);
+            if ($bin === false) {
+                return response()->json(['sukses' => false, 'pesan' => 'Berkas dokumen tidak dapat dibaca.'], 422);
+            }
+            return response($bin, 200, [
+                'Content-Type' => strtolower($m[1]),
+                'Cache-Control' => 'private, no-store',
+            ]);
+        }
+
+        // 2. Path privat di Storage::disk('local') (dokumen_ppdb/...)
+        if (!str_starts_with($nilai, '/') && Storage::disk('local')->exists($nilai)) {
+            return Storage::disk('local')->response($nilai);
+        }
+
+        // 3. Path publik historis (/uploads/dokumen_ppdb/...) dengan pengaman path traversal
+        if (str_starts_with($nilai, '/uploads/')) {
+            $basePublic = realpath(public_path('uploads'));
+            $full = realpath(public_path(ltrim($nilai, '/')));
+            if ($basePublic && $full && str_starts_with($full, $basePublic) && is_file($full)) {
+                return response()->file($full);
+            }
+        }
+
+        return response()->json(['sukses' => false, 'pesan' => 'Berkas dokumen tidak ditemukan di penyimpanan.'], 404);
     }
 
     public function perbaruiStatusPendaftaran(Request $request, $id)
@@ -346,6 +431,12 @@ class AdminController extends Controller
     {
         try {
             $pendaftar = PendaftaranSiswaBaru::findOrFail($id);
+            foreach (['dokumen_kk', 'dokumen_akta', 'dokumen_foto', 'dokumen_ijazah_tk'] as $kol) {
+                $path = (string) ($pendaftar->{$kol} ?? '');
+                if ($path !== '' && str_starts_with($path, 'dokumen_ppdb/') && Storage::disk('local')->exists($path)) {
+                    Storage::disk('local')->delete($path);
+                }
+            }
             $pendaftar->delete();
             return response()->json(['sukses' => true, 'pesan' => 'Data pendaftar berhasil dihapus.']);
         } catch (\Throwable $e) {

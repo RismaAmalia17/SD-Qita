@@ -35,7 +35,7 @@ cat <<EOF > /etc/apache2/sites-available/000-default.conf
 EOF
 
 # Pastikan direktori tulis Laravel selalu siap (termasuk jika volume dipasang pada /var/www/html/storage/app)
-mkdir -p storage/app/bukti-pengeluaran storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
+mkdir -p storage/app/bukti-pengeluaran storage/app/private/dokumen_ppdb storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
 chown -R www-data:www-data storage bootstrap/cache
 
 # Pastikan Laravel membaca environment variable langsung dari Railway secara real-time (hindari config:cache karena env() dipakai di service/middleware)

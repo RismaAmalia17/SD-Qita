@@ -538,6 +538,142 @@ describe('Backend API Automation Testing — Website SD Qita Purwokerto', () => 
 
       cy.screenshot('modul-03-ppdb-midtrans', { capture: 'runner' });
     });
+
+    it('Positive & Negative: Unggah multi-dokumen PPDB (>65KB & ~2.5MB), tolak >3MB/format palsu & proteksi dokumen Admin', () => {
+      const buatPngDataUri = (targetByte) => {
+        const pngHeader = Cypress.Buffer.from(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+          'base64'
+        );
+        const prefix = pngHeader.subarray(0, pngHeader.length - 12);
+        const iend = pngHeader.subarray(pngHeader.length - 12);
+        const pad = Cypress.Buffer.alloc(Math.max(64, targetByte - prefix.length - iend.length), 0x42);
+        // Gunakan header PNG sah + chunk aman untuk uji ukuran biner
+        const chunkType = Cypress.Buffer.from('tEXt');
+        const chunkData = Cypress.Buffer.concat([Cypress.Buffer.from('Note\0'), pad]);
+        const lenBuf = Cypress.Buffer.alloc(4);
+        lenBuf.writeUInt32BE(chunkData.length, 0);
+        const crcSrc = Cypress.Buffer.concat([chunkType, chunkData]);
+        let crc = 0xffffffff;
+        for (let i = 0; i < crcSrc.length; i++) {
+          crc ^= crcSrc[i];
+          for (let b = 0; b < 8; b++) crc = crc & 1 ? (crc >>> 1) ^ 0xedb88320 : crc >>> 1;
+        }
+        const crcBuf = Cypress.Buffer.alloc(4);
+        crcBuf.writeUInt32BE((crc ^ 0xffffffff) >>> 0, 0);
+        return 'data:image/png;base64,' + Cypress.Buffer.concat([prefix, lenBuf, chunkType, chunkData, crcBuf, iend]).toString('base64');
+      };
+
+      const buatPdfDataUri = (targetByte) => {
+        const hdr = '%PDF-1.4\n1 0 obj<<>>endobj\n%';
+        const ftr = '\n%%EOF\n';
+        const pad = 'P'.repeat(Math.max(64, targetByte - hdr.length - ftr.length));
+        return 'data:application/pdf;base64,' + Cypress.Buffer.from(hdr + pad + ftr, 'utf8').toString('base64');
+      };
+
+      const dataDasar = {
+        nama_lengkap_anak: 'Farras Zhafran Alvino',
+        nama_panggilan: 'Farras',
+        jenis_kelamin: 'Laki-laki',
+        tempat_lahir: 'Banyumas',
+        tanggal_lahir: '2019-04-21',
+        nik_anak: '3302012104190009',
+        agama: 'Islam',
+        nama_orang_tua_wali: 'Rahmat Hidayat',
+        nomor_whatsapp: '081277001122',
+        alamat_domisili: 'Jl. Gerilya No. 88, Purwokerto Selatan',
+      };
+
+      // 1. Negative: Format palsu (header png tetapi isi teks) -> 422 tanpa kebocoran SQL/Base64
+      apiReq({
+        method: 'POST',
+        url: `${API_BASE}/umum/pendaftaran-siswa-baru`,
+        body: {
+          ...dataDasar,
+          dokumen_kk: 'data:image/png;base64,' + Cypress.Buffer.from('bukan gambar asli', 'utf8').toString('base64'),
+        },
+      }).then((res) => {
+        expect(res.status).to.eq(422);
+        expect(res.body.sukses).to.eq(false);
+        expect(res.body.pesan).to.not.include('SQLSTATE');
+        expect(res.body.pesan).to.not.include('data:image');
+      });
+
+      // 2. Negative: Dokumen > 3 MB (~3.15 MB) -> 422 tanpa SQL/Base64
+      apiReq({
+        method: 'POST',
+        url: `${API_BASE}/umum/pendaftaran-siswa-baru`,
+        body: {
+          ...dataDasar,
+          dokumen_kk: buatPngDataUri(Math.round(3.15 * 1024 * 1024)),
+        },
+      }).then((res) => {
+        expect(res.status).to.eq(422);
+        expect(res.body.sukses).to.eq(false);
+        expect(res.body.pesan).to.include('3 MB');
+        expect(res.body.pesan).to.not.include('SQLSTATE');
+      });
+
+      // 3. Positive: Multi-dokumen realistis (>65KB agar uji bug TEXT 1406 teratasi + mendekati 3MB)
+      apiReq({
+        method: 'POST',
+        url: `${API_BASE}/umum/pendaftaran-siswa-baru`,
+        body: {
+          ...dataDasar,
+          dokumen_kk: buatPngDataUri(220 * 1024),
+          dokumen_akta: buatPngDataUri(2400 * 1024),
+          dokumen_foto: buatPngDataUri(160 * 1024),
+          dokumen_ijazah_tk: buatPdfDataUri(180 * 1024),
+        },
+      }).then((res) => {
+        expect(res.status).to.eq(201);
+        expect(res.body.sukses).to.eq(true);
+        expect(res.body.data.dokumen_kk).to.eq(undefined);
+        expect(res.body.data.status_dokumen).to.deep.equal({
+          kk: true,
+          akta: true,
+          foto: true,
+          ijazah_tk: true,
+        });
+        const idPendaftar = res.body.data.id;
+        cleanupIds.pendaftaran.push(idPendaftar);
+
+        // Publik (tanpa token) dilarang mengunduh dokumen -> 401
+        apiReq({ method: 'GET', url: `${API_BASE}/admin/pendaftaran/${idPendaftar}/dokumen/kk` }).then((r) => {
+          expect(r.status).to.eq(401);
+        });
+
+        // Siswa dilarang mengakses dokumen admin -> 403
+        apiReq({
+          method: 'GET',
+          url: `${API_BASE}/admin/pendaftaran/${idPendaftar}/dokumen/kk`,
+          headers: authHeaders(siswaToken),
+        }).then((r) => {
+          expect(r.status).to.eq(403);
+        });
+
+        // Admin terautentikasi berhak melihat dokumen asli (KK PNG & Ijazah PDF) -> 200
+        apiReq({
+          method: 'GET',
+          url: `${API_BASE}/admin/pendaftaran/${idPendaftar}/dokumen/kk`,
+          headers: authHeaders(adminToken),
+          encoding: 'binary',
+        }).then((r) => {
+          expect(r.status).to.eq(200);
+          expect(r.headers['content-type']).to.include('image/png');
+        });
+
+        apiReq({
+          method: 'GET',
+          url: `${API_BASE}/admin/pendaftaran/${idPendaftar}/dokumen/ijazah_tk`,
+          headers: authHeaders(adminToken),
+          encoding: 'binary',
+        }).then((r) => {
+          expect(r.status).to.eq(200);
+          expect(r.headers['content-type']).to.include('application/pdf');
+        });
+      });
+    });
   });
 
   // =========================================================================

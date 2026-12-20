@@ -15,7 +15,10 @@ use App\Services\MidtransService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 
 class PublicController extends Controller
 {
@@ -48,18 +51,178 @@ class PublicController extends Controller
         ]);
     }
 
+    private const BATAS_DOKUMEN_BYTE = 3145728; // 3 MB
+
+    private function simpanDokumenPpdb(?string $dataUri, string $noReg, string $jenis, string $label, array &$fileTersimpan): ?string
+    {
+        if ($dataUri === null || trim($dataUri) === '') {
+            return null;
+        }
+
+        $teks = trim($dataUri);
+        if (!preg_match('/^data:(image\/(?:jpeg|jpg|png|webp)|application\/pdf);base64,([A-Za-z0-9+\/=\s]+)$/i', $teks, $cocok)) {
+            throw new \InvalidArgumentException("Format berkas {$label} tidak didukung. Gunakan JPG, PNG, WEBP, atau PDF.");
+        }
+
+        $mime = strtolower($cocok[1]);
+        $base64Bersih = preg_replace('/\s+/', '', $cocok[2]);
+        $biner = base64_decode($base64Bersih, true);
+
+        if ($biner === false || $biner === '') {
+            throw new \InvalidArgumentException("Berkas {$label} rusak atau tidak dapat dibaca.");
+        }
+
+        if (strlen($biner) > self::BATAS_DOKUMEN_BYTE) {
+            throw new \InvalidArgumentException("Ukuran berkas {$label} melebihi batas maksimal 3 MB.");
+        }
+
+        $ekstensi = null;
+        if (($mime === 'image/jpeg' || $mime === 'image/jpg') && str_starts_with($biner, "\xFF\xD8\xFF")) {
+            $ekstensi = 'jpg';
+        } elseif ($mime === 'image/png' && str_starts_with($biner, "\x89PNG\r\n\x1A\n")) {
+            $ekstensi = 'png';
+        } elseif ($mime === 'image/webp' && strlen($biner) >= 12 && substr($biner, 0, 4) === 'RIFF' && substr($biner, 8, 4) === 'WEBP') {
+            $ekstensi = 'webp';
+        } elseif ($mime === 'application/pdf' && str_starts_with($biner, '%PDF-')) {
+            $ekstensi = 'pdf';
+        }
+
+        if ($ekstensi === null) {
+            throw new \InvalidArgumentException("Isi berkas {$label} tidak sesuai dengan format JPG, PNG, WEBP, atau PDF.");
+        }
+
+        $jalur = "dokumen_ppdb/{$noReg}/{$jenis}-" . Str::random(10) . ".{$ekstensi}";
+        if (!Storage::disk('local')->put($jalur, $biner)) {
+            throw new \RuntimeException("Penyimpanan privat untuk berkas {$label} gagal.");
+        }
+
+        $fileTersimpan[] = $jalur;
+        return $jalur;
+    }
+
+    private function bersihkanFileTersimpan(array $paths): void
+    {
+        foreach ($paths as $jalur) {
+            try {
+                if ($jalur && Storage::disk('local')->exists($jalur)) {
+                    Storage::disk('local')->delete($jalur);
+                }
+            } catch (\Throwable $ignore) {
+                // Abaikan error pembersihan file sementara
+            }
+        }
+    }
+
+    private function ringkasDataPendaftarPublik(PendaftaranSiswaBaru $pendaftar): array
+    {
+        $statusDokumen = [
+            'kk' => !empty($pendaftar->dokumen_kk),
+            'akta' => !empty($pendaftar->dokumen_akta),
+            'foto' => !empty($pendaftar->dokumen_foto),
+            'ijazah_tk' => !empty($pendaftar->dokumen_ijazah_tk),
+        ];
+
+        $arr = $pendaftar->makeHidden([
+            'kata_sandi',
+            'dokumen_kk',
+            'dokumen_akta',
+            'dokumen_foto',
+            'dokumen_ijazah_tk',
+        ])->toArray();
+
+        $arr['status_dokumen'] = $statusDokumen;
+        return $arr;
+    }
+
     public function kirimPendaftaran(Request $request)
     {
-        try {
-            $noReg = 'REG-' . date('Y') . '-' . rand(1000, 9999);
-            $data = $request->all();
-            $data['nomor_registrasi'] = $noReg;
-            $data['status_pendaftaran'] = 'Menunggu Verifikasi';
-            $data['status_pembayaran'] = 'Menunggu Pembayaran';
-            $data['dibuat_pada'] = now();
+        $validator = Validator::make($request->all(), [
+            'nama_lengkap_anak' => 'required|string|max:150',
+            'nama_orang_tua_wali' => 'required|string|max:150',
+            'nama_panggilan' => 'nullable|string|max:60',
+            'jenis_kelamin' => 'nullable|in:Laki-laki,Perempuan',
+            'tempat_lahir' => 'nullable|string|max:80',
+            'tanggal_lahir' => 'nullable|date',
+            'nik_anak' => 'nullable|string|max:20',
+            'agama' => 'nullable|string|max:30',
+            'nama_ayah' => 'nullable|string|max:150',
+            'pekerjaan_ayah' => 'nullable|string|max:100',
+            'nama_ibu' => 'nullable|string|max:150',
+            'pekerjaan_ibu' => 'nullable|string|max:100',
+            'anak_ke' => 'nullable|integer|min:1|max:30',
+            'jumlah_saudara' => 'nullable|integer|min:1|max:30',
+            'nomor_whatsapp' => 'nullable|string|max:25',
+            'alamat_domisili' => 'nullable|string|max:2000',
+            'asal_sekolah_tk' => 'nullable|string|max:120',
+            'pilihan_program' => 'nullable|string|max:100',
+            'jalur_pendaftaran' => 'nullable|in:Reguler,Inklusi',
+            'gelombang_pendaftaran' => 'nullable|in:Gelombang 1,Gelombang 2,Gelombang 3',
+            'kategori_pendampingan' => 'nullable|in:A,B,C',
+        ], [
+            'nama_lengkap_anak.required' => 'Nama lengkap calon siswa wajib diisi.',
+            'nama_orang_tua_wali.required' => 'Nama orang tua atau wali wajib diisi.',
+            'jenis_kelamin.in' => 'Jenis kelamin tidak valid.',
+            'jalur_pendaftaran.in' => 'Jalur pendaftaran harus Reguler atau Inklusi.',
+            'gelombang_pendaftaran.in' => 'Gelombang pendaftaran tidak valid.',
+            'kategori_pendampingan.in' => 'Kategori pendampingan harus A, B, atau C.',
+        ]);
 
-            if (!empty($data['kata_sandi'])) {
-                $data['kata_sandi'] = Hash::make($data['kata_sandi']);
+        if ($validator->fails()) {
+            return response()->json([
+                'sukses' => false,
+                'pesan' => $validator->errors()->first(),
+            ], 422);
+        }
+
+        $fileTersimpan = [];
+
+        try {
+            do {
+                $noReg = 'REG-' . date('Y') . '-' . random_int(1000, 9999);
+            } while (PendaftaranSiswaBaru::where('nomor_registrasi', $noReg)->exists());
+
+            $jalurKk = $this->simpanDokumenPpdb($request->input('dokumen_kk'), $noReg, 'kk', 'Kartu Keluarga (KK)', $fileTersimpan);
+            $jalurAkta = $this->simpanDokumenPpdb($request->input('dokumen_akta'), $noReg, 'akta', 'Akta Kelahiran', $fileTersimpan);
+            $jalurFoto = $this->simpanDokumenPpdb($request->input('dokumen_foto'), $noReg, 'foto', 'Pasfoto Calon Siswa', $fileTersimpan);
+            $jalurIjazah = $this->simpanDokumenPpdb($request->input('dokumen_ijazah_tk'), $noReg, 'ijazah_tk', 'Ijazah / Surat Keterangan TK', $fileTersimpan);
+
+            $namaLengkap = trim((string) $request->input('nama_lengkap_anak'));
+            $namaPanggilan = trim((string) ($request->input('nama_panggilan') ?: explode(' ', $namaLengkap)[0]));
+
+            $data = [
+                'nomor_registrasi' => $noReg,
+                'nama_lengkap_anak' => $namaLengkap,
+                'nama_panggilan' => mb_substr($namaPanggilan, 0, 60),
+                'jenis_kelamin' => $request->input('jenis_kelamin') ?: 'Laki-laki',
+                'tempat_lahir' => trim((string) ($request->input('tempat_lahir') ?: 'Banyumas')),
+                'tanggal_lahir' => $request->input('tanggal_lahir') ?: now()->subYears(6)->toDateString(),
+                'nik_anak' => trim((string) ($request->input('nik_anak') ?: '-')),
+                'agama' => trim((string) ($request->input('agama') ?: 'Islam')),
+                'nama_orang_tua_wali' => trim((string) $request->input('nama_orang_tua_wali')),
+                'nama_ayah' => $request->filled('nama_ayah') ? trim((string) $request->input('nama_ayah')) : null,
+                'pekerjaan_ayah' => $request->filled('pekerjaan_ayah') ? trim((string) $request->input('pekerjaan_ayah')) : null,
+                'nama_ibu' => $request->filled('nama_ibu') ? trim((string) $request->input('nama_ibu')) : null,
+                'pekerjaan_ibu' => $request->filled('pekerjaan_ibu') ? trim((string) $request->input('pekerjaan_ibu')) : null,
+                'anak_ke' => $request->filled('anak_ke') ? (int) $request->input('anak_ke') : null,
+                'jumlah_saudara' => $request->filled('jumlah_saudara') ? (int) $request->input('jumlah_saudara') : null,
+                'nomor_whatsapp' => trim((string) ($request->input('nomor_whatsapp') ?: '-')),
+                'alamat_domisili' => trim((string) ($request->input('alamat_domisili') ?: '-')),
+                'asal_sekolah_tk' => $request->filled('asal_sekolah_tk') ? trim((string) $request->input('asal_sekolah_tk')) : null,
+                'pilihan_program' => trim((string) ($request->input('pilihan_program') ?: 'Reguler Bilingual Berkarakter')),
+                'jalur_pendaftaran' => $request->input('jalur_pendaftaran') ?: 'Reguler',
+                'gelombang_pendaftaran' => $request->input('gelombang_pendaftaran') ?: 'Gelombang 1',
+                'kategori_pendampingan' => $request->filled('kategori_pendampingan') ? $request->input('kategori_pendampingan') : null,
+                'status_pendaftaran' => 'Menunggu Verifikasi',
+                'status_pembayaran' => 'Menunggu Pembayaran',
+                'dibuat_pada' => now(),
+                'dokumen_kk' => $jalurKk,
+                'dokumen_akta' => $jalurAkta,
+                'dokumen_foto' => $jalurFoto,
+                'dokumen_ijazah_tk' => $jalurIjazah,
+            ];
+
+            if ($request->filled('kata_sandi')) {
+                $data['kata_sandi'] = Hash::make((string) $request->input('kata_sandi'));
             }
 
             $pendaftar = PendaftaranSiswaBaru::create($data);
@@ -68,10 +231,24 @@ class PublicController extends Controller
                 'sukses' => true,
                 'pesan' => "Pendaftaran berhasil dikirim. Simpan Nomor Registrasi Anda: $noReg",
                 'nomor_registrasi' => $noReg,
-                'data' => $pendaftar,
+                'data' => $this->ringkasDataPendaftarPublik($pendaftar),
             ], 201);
+        } catch (\InvalidArgumentException $e) {
+            $this->bersihkanFileTersimpan($fileTersimpan);
+            return response()->json([
+                'sukses' => false,
+                'pesan' => $e->getMessage(),
+            ], 422);
         } catch (\Throwable $e) {
-            return response()->json(['sukses' => false, 'pesan' => 'Gagal mengirim pendaftaran: ' . $e->getMessage()], 500);
+            $this->bersihkanFileTersimpan($fileTersimpan);
+            Log::error('Gagal memproses pendaftaran PPDB', [
+                'exception' => get_class($e),
+                'code' => $e->getCode(),
+            ]);
+            return response()->json([
+                'sukses' => false,
+                'pesan' => 'Terjadi kendala saat menyimpan pendaftaran. Pastikan ukuran serta format berkas (JPG, PNG, WEBP, atau PDF maksimal 3 MB) sudah sesuai lalu coba kembali.',
+            ], 500);
         }
     }
 
@@ -83,7 +260,10 @@ class PublicController extends Controller
             return response()->json(['sukses' => false, 'pesan' => 'Nomor registrasi tidak ditemukan.'], 404);
         }
 
-        return response()->json(['sukses' => true, 'data' => $pendaftar]);
+        return response()->json([
+            'sukses' => true,
+            'data' => $this->ringkasDataPendaftarPublik($pendaftar),
+        ]);
     }
 
     /**

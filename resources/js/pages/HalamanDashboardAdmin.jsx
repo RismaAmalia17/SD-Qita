@@ -60,6 +60,7 @@ import {
   perbaruiPendaftaranApi,
   perbaruiStatusPendaftaranApi,
   hapusPendaftaranApi,
+  ambilBlobDokumenPendaftaranApi,
   ambilDaftarWawancaraApi,
   tambahJadwalWawancaraApi,
   perbaruiJadwalWawancaraApi,
@@ -239,7 +240,26 @@ export default function HalamanDashboardAdmin({ pengguna, onLogout }) {
   const [dataForm, setDataForm] = useState({});
   const [modalHapus, setModalHapus] = useState({ buka: false, tipe: '', id: null, judul: '' });
   const [sedangSimpan, setSedangSimpan] = useState(false);
+  const [pratinjauDokPpdb, setPratinjauDokPpdb] = useState(null);
   const latestTabReqRef = useRef(0);
+
+  const bukaDokumenPpdb = async (idPendaftar, jenis, judul) => {
+    setPratinjauDokPpdb({ judul, loading: true, url: null, mime: '' });
+    const res = await ambilBlobDokumenPendaftaranApi(idPendaftar, jenis);
+    if (res.sukses) {
+      setPratinjauDokPpdb({ judul, loading: false, url: res.url, mime: res.mime });
+    } else {
+      setPratinjauDokPpdb(null);
+      tampilkanNotif('error', res.pesan || 'Dokumen tidak tersedia.');
+    }
+  };
+
+  const tutupDokumenPpdb = () => {
+    if (pratinjauDokPpdb?.url) {
+      URL.revokeObjectURL(pratinjauDokPpdb.url);
+    }
+    setPratinjauDokPpdb(null);
+  };
 
   // State Master Tarif & Tarif Siswa (untuk modal Terbitkan Tagihan)
   const [masterTarifList, setMasterTarifList] = useState([]);
@@ -3928,6 +3948,42 @@ export default function HalamanDashboardAdmin({ pengguna, onLogout }) {
                     className="sd-form-textarea"
                   />
                 </div>
+
+                {modalBuka === 'edit_pendaftaran' && dataForm.id && (
+                  <div className="sd-form-group" style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px solid #E2E8F0' }}>
+                    <label className="sd-form-label" style={{ marginBottom: '8px', display: 'block' }}>
+                      Berkas Dokumen Persyaratan PPDB
+                    </label>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '8px' }}>
+                      {[
+                        { key: 'kk', label: 'Kartu Keluarga (KK)' },
+                        { key: 'akta', label: 'Akta Kelahiran' },
+                        { key: 'foto', label: 'Pasfoto Calon Siswa' },
+                        { key: 'ijazah_tk', label: 'Ijazah / Ket. TK' },
+                      ].map((dok) => {
+                        const ada = Boolean(dataForm.status_dokumen?.[dok.key] || dataForm[`dokumen_${dok.key}`]);
+                        return (
+                          <button
+                            key={dok.key}
+                            type="button"
+                            disabled={!ada}
+                            onClick={() => bukaDokumenPpdb(dataForm.id, dok.key, `${dok.label} — ${dataForm.nama_lengkap_anak || ''}`)}
+                            className="sd-btn sd-btn-secondary sd-btn-sm"
+                            style={{ justifyContent: 'space-between', opacity: ada ? 1 : 0.55 }}
+                          >
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                              <FileText size={13} />
+                              <span>{dok.label}</span>
+                            </span>
+                            <span style={{ fontSize: '0.72rem', fontWeight: 700, color: ada ? '#166534' : '#64748B' }}>
+                              {ada ? 'Lihat' : 'Kosong'}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="sd-admin-modal-footer">
@@ -5323,6 +5379,50 @@ export default function HalamanDashboardAdmin({ pengguna, onLogout }) {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {pratinjauDokPpdb && (
+        <div className="sd-admin-modal-backdrop" style={{ zIndex: 1200 }} onClick={tutupDokumenPpdb}>
+          <div className="sd-admin-modal" style={{ maxWidth: '760px', width: '92%' }} onClick={(e) => e.stopPropagation()}>
+            <div className="sd-admin-modal-header">
+              <h3 className="sd-admin-modal-title">{pratinjauDokPpdb.judul}</h3>
+              <button type="button" onClick={tutupDokumenPpdb} className="sd-admin-toggle-sidebar-btn">
+                <X size={18} />
+              </button>
+            </div>
+            <div className="sd-admin-modal-body" style={{ textAlign: 'center', minHeight: '220px' }}>
+              {pratinjauDokPpdb.loading ? (
+                <p style={{ color: '#64748B', padding: '40px 0' }}>Memuat dokumen pendaftar...</p>
+              ) : (pratinjauDokPpdb.mime || '').includes('pdf') ? (
+                <iframe
+                  src={pratinjauDokPpdb.url}
+                  title={pratinjauDokPpdb.judul}
+                  style={{ width: '100%', height: '65vh', border: '1px solid #E2E8F0', borderRadius: '8px' }}
+                />
+              ) : (
+                <img
+                  src={pratinjauDokPpdb.url}
+                  alt={pratinjauDokPpdb.judul}
+                  style={{ maxWidth: '100%', maxHeight: '65vh', borderRadius: '8px', border: '1px solid #E2E8F0' }}
+                />
+              )}
+            </div>
+            <div className="sd-admin-modal-footer">
+              {pratinjauDokPpdb.url && (
+                <a
+                  href={pratinjauDokPpdb.url}
+                  download="dokumen-ppdb"
+                  className="sd-btn sd-btn-primary"
+                >
+                  Unduh Berkas
+                </a>
+              )}
+              <button type="button" onClick={tutupDokumenPpdb} className="sd-btn sd-btn-secondary">
+                Tutup
+              </button>
+            </div>
           </div>
         </div>
       )}

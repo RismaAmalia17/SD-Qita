@@ -11,10 +11,14 @@ async function jalankan() {
       "ALTER TABLE `pendaftaran_siswa_baru` ADD COLUMN IF NOT EXISTS `pekerjaan_ibu` VARCHAR(100) NULL AFTER `nama_ibu`",
       "ALTER TABLE `pendaftaran_siswa_baru` ADD COLUMN IF NOT EXISTS `anak_ke` INT NULL AFTER `pekerjaan_ibu`",
       "ALTER TABLE `pendaftaran_siswa_baru` ADD COLUMN IF NOT EXISTS `jumlah_saudara` INT NULL AFTER `anak_ke`",
-      "ALTER TABLE `pendaftaran_siswa_baru` ADD COLUMN IF NOT EXISTS `dokumen_kk` TEXT NULL",
-      "ALTER TABLE `pendaftaran_siswa_baru` ADD COLUMN IF NOT EXISTS `dokumen_akta` TEXT NULL",
-      "ALTER TABLE `pendaftaran_siswa_baru` ADD COLUMN IF NOT EXISTS `dokumen_foto` TEXT NULL",
-      "ALTER TABLE `pendaftaran_siswa_baru` ADD COLUMN IF NOT EXISTS `dokumen_ijazah_tk` TEXT NULL",
+      "ALTER TABLE `pendaftaran_siswa_baru` ADD COLUMN IF NOT EXISTS `dokumen_kk` LONGTEXT NULL",
+      "ALTER TABLE `pendaftaran_siswa_baru` ADD COLUMN IF NOT EXISTS `dokumen_akta` LONGTEXT NULL",
+      "ALTER TABLE `pendaftaran_siswa_baru` ADD COLUMN IF NOT EXISTS `dokumen_foto` LONGTEXT NULL",
+      "ALTER TABLE `pendaftaran_siswa_baru` ADD COLUMN IF NOT EXISTS `dokumen_ijazah_tk` LONGTEXT NULL",
+      "ALTER TABLE `pendaftaran_siswa_baru` MODIFY COLUMN `dokumen_kk` LONGTEXT NULL",
+      "ALTER TABLE `pendaftaran_siswa_baru` MODIFY COLUMN `dokumen_akta` LONGTEXT NULL",
+      "ALTER TABLE `pendaftaran_siswa_baru` MODIFY COLUMN `dokumen_foto` LONGTEXT NULL",
+      "ALTER TABLE `pendaftaran_siswa_baru` MODIFY COLUMN `dokumen_ijazah_tk` LONGTEXT NULL",
     ];
 
     for (const sql of koloms) {

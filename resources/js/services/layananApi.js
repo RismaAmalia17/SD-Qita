@@ -16,8 +16,24 @@ async function mintaData(alamat, opsi = {}) {
       ...opsi,
     });
 
-    const dataJson = await respon.json();
-    return dataJson;
+    const contentType = (respon.headers.get('content-type') || '').toLowerCase();
+    if (contentType.includes('application/json')) {
+      return await respon.json();
+    }
+
+    if (respon.status === 413) {
+      return {
+        sukses: false,
+        pesan: 'Total ukuran berkas yang diunggah terlalu besar. Pastikan setiap dokumen maksimal 3 MB.',
+      };
+    }
+
+    return {
+      sukses: respon.ok,
+      pesan: respon.ok
+        ? 'Permintaan berhasil diproses.'
+        : 'Terjadi kendala pada layanan server SD Qita. Silakan coba kembali.',
+    };
   } catch (galat) {
     console.error(`Kendala saat menghubungi endpoint ${alamat}:`, galat);
     return {

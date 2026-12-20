@@ -16,6 +16,13 @@ export function errorHandler(err, req, res, _next) {
     });
   }
 
+  if (err?.type === 'entity.too.large' || err?.status === 413 || err?.statusCode === 413) {
+    return res.status(413).json({
+      sukses: false,
+      pesan: 'Total ukuran berkas yang dikirim melebihi batas maksimal server. Pastikan setiap dokumen maksimal 3 MB.',
+    });
+  }
+
   if (err instanceof multer.MulterError) {
     return res.status(422).json({
       sukses: false,

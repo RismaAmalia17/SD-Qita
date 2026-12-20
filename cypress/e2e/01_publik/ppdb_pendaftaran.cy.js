@@ -10,6 +10,54 @@ describe('Pengujian Halaman Pendaftaran PPDB — Website SD Qita Purwokerto', ()
     lastModified: Date.now(),
   });
 
+  // Generator PNG spec-compliant berukuran realistis (tEXt chunk + CRC sebelum IEND) agar dapat menguji batas 3 MB
+  const buatPngBerukuran = (namaFile, targetTotalBytes) => {
+    const baseBuf = Cypress.Buffer.from(pngBase64, 'base64');
+    const iendStart = baseBuf.length - 12; // 12 byte terakhir PNG adalah chunk IEND
+    const prefix = baseBuf.subarray(0, iendStart);
+    const iend = baseBuf.subarray(iendStart);
+    const payloadLen = Math.max(32, targetTotalBytes - prefix.length - iend.length - 12);
+
+    const chunkType = Cypress.Buffer.from('tEXt');
+    const keyword = Cypress.Buffer.from('Comment\0');
+    const filler = Cypress.Buffer.alloc(Math.max(1, payloadLen - keyword.length), 0x41);
+    const chunkData = Cypress.Buffer.concat([keyword, filler]);
+
+    const lenBuf = Cypress.Buffer.alloc(4);
+    lenBuf.writeUInt32BE(chunkData.length, 0);
+
+    // Hitung CRC32 IEEE-802.3 untuk type + data
+    const crcSrc = Cypress.Buffer.concat([chunkType, chunkData]);
+    let crc = 0xffffffff;
+    for (let i = 0; i < crcSrc.length; i++) {
+      crc ^= crcSrc[i];
+      for (let b = 0; b < 8; b++) {
+        crc = crc & 1 ? (crc >>> 1) ^ 0xedb88320 : crc >>> 1;
+      }
+    }
+    const crcBuf = Cypress.Buffer.alloc(4);
+    crcBuf.writeUInt32BE((crc ^ 0xffffffff) >>> 0, 0);
+
+    return {
+      contents: Cypress.Buffer.concat([prefix, lenBuf, chunkType, chunkData, crcBuf, iend]),
+      fileName: namaFile,
+      mimeType: 'image/png',
+      lastModified: Date.now(),
+    };
+  };
+
+  const buatPdfBerukuran = (namaFile, targetTotalBytes) => {
+    const header = '%PDF-1.4\n1 0 obj<<>>endobj\n%';
+    const footer = '\n%%EOF\n';
+    const padLen = Math.max(64, targetTotalBytes - header.length - footer.length);
+    return {
+      contents: Cypress.Buffer.from(header + 'P'.repeat(padLen) + footer, 'utf8'),
+      fileName: namaFile,
+      mimeType: 'application/pdf',
+      lastModified: Date.now(),
+    };
+  };
+
   beforeEach(() => {
     cy.bersihkanSesi();
   });
@@ -137,6 +185,103 @@ describe('Pengujian Halaman Pendaftaran PPDB — Website SD Qita Purwokerto', ()
         expect(res.body.data.nik_anak).to.eq(nikUji);
         expect(res.body.data.nomor_whatsapp).to.eq('081299998888');
         expect(res.body.data.pilihan_program).to.eq('Tahfidz & Pembiasaan Akhlak');
+      });
+    });
+  });
+
+  it('Validasi ukuran >3MB, unggah 4 dokumen realistis (mendekati 3MB), lanjut Midtrans Sandbox & akses Admin', () => {
+    cy.intercept('POST', '**/api/umum/pendaftaran-siswa-baru').as('kirimPpdbRealistis');
+    cy.visit('/ppdb/pendaftaran');
+
+    // 1. Tolak berkas melebihi batas 3 MB (3.2 MB) sebelum dikirim ke API
+    cy.get('input[type="file"]').eq(0).selectFile(
+      buatPngBerukuran('kk_terlalu_besar.png', Math.round(3.2 * 1024 * 1024)),
+      { force: true }
+    );
+    cy.contains('Ukuran berkas kk_terlalu_besar.png melebihi batas 3MB').scrollIntoView().should('be.visible');
+
+    // 2. Isi identitas lengkap calon siswa uji
+    const namaUji = `Calon Realistis ${Date.now()}`;
+    cy.get('input[name="nama_lengkap_anak"]').type(namaUji);
+    cy.get('input[name="nama_panggilan"]').type('Realistis');
+    cy.get('select[name="jenis_kelamin"]').select('Laki-laki');
+    cy.get('input[name="nik_anak"]').type('3302991102190007');
+    cy.get('input[name="tempat_lahir"]').clear().type('Purwokerto');
+    cy.get('input[name="tanggal_lahir"]').type('2019-08-17');
+    cy.get('select[name="agama"]').select('Islam');
+    cy.get('select[name="pilihan_program"]').select('Reguler Bilingual Berkarakter');
+    cy.get('input[name="nama_ayah"]').type('Ayah Realistis');
+    cy.get('input[name="nama_ibu"]').type('Ibu Realistis');
+    cy.get('input[name="nomor_whatsapp"]').type('081277776666');
+    cy.get('textarea[name="alamat_domisili"]').type('Jl. Kemerdekaan Uji No. 45, Purwokerto');
+
+    // 3. Unggah 4 dokumen realistis sekaligus (~250 KB, ~2.5 MB mendekati batas 3 MB, ~180 KB, dan ~220 KB PDF)
+    cy.get('input[type="file"]').eq(0).selectFile(buatPngBerukuran('kk_realistis.png', 250 * 1024), { force: true });
+    cy.get('input[type="file"]').eq(1).selectFile(buatPngBerukuran('akta_mendekati_3mb.png', 2500 * 1024), { force: true });
+    cy.get('input[type="file"]').eq(2).selectFile(buatPngBerukuran('pasfoto_realistis.png', 180 * 1024), { force: true });
+    cy.get('input[type="file"]').eq(3).selectFile(buatPdfBerukuran('ijazah_tk_realistis.pdf', 220 * 1024), { force: true });
+
+    cy.contains('.nama-berkas-terpilih', 'kk_realistis.png').should('be.visible');
+    cy.contains('.nama-berkas-terpilih', 'akta_mendekati_3mb.png').should('be.visible');
+    cy.contains('.nama-berkas-terpilih', 'pasfoto_realistis.png').should('be.visible');
+    cy.contains('.nama-berkas-terpilih', 'ijazah_tk_realistis.pdf').should('be.visible');
+
+    // 4. Kirim pendaftaran & verifikasi sukses (bebas SQLSTATE 1406)
+    cy.get('#tombol-kirim-formulir-ppdb').click();
+
+    cy.wait('@kirimPpdbRealistis', { timeout: 30000 }).then((interception) => {
+      expect(interception.response.statusCode).to.eq(201);
+      expect(interception.response.body.sukses).to.eq(true);
+      const dataResp = interception.response.body.data;
+      const noReg = interception.response.body.nomor_registrasi;
+      expect(noReg).to.match(/^REG-\d{4}-\d{4}$/);
+      expect(dataResp.dokumen_kk).to.eq(undefined);
+      expect(dataResp.status_dokumen).to.deep.equal({
+        kk: true,
+        akta: true,
+        foto: true,
+        ijazah_tk: true,
+      });
+
+      // 5. Lanjut ke halaman pembayaran Midtrans Sandbox
+      cy.get(`a#tombol-lanjutkan-pembayaran-ppdb[href="/ppdb/pembayaran/${noReg}"]`).click();
+      cy.url().should('include', `/ppdb/pembayaran/${noReg}`);
+      cy.contains(namaUji).should('be.visible');
+
+      // Uji pembuatan transaksi Midtrans Sandbox
+      cy.request('POST', `/api/umum/bayar-charge/${noReg}`, { metode: 'bca' }).then((chg) => {
+        expect(chg.status).to.be.oneOf([200, 201]);
+        expect(chg.body.sukses).to.eq(true);
+      });
+
+      // 6. Verifikasi Admin dapat mengakses dokumen & Siswa/Publik ditolak, lalu cleanup
+      cy.request({
+        method: 'GET',
+        url: `/api/admin/pendaftaran/${dataResp.id}/dokumen/kk`,
+        failOnStatusCode: false,
+      }).then((unauthRes) => {
+        expect(unauthRes.status).to.eq(401);
+      });
+
+      cy.loginAdminApi().then((adminRes) => {
+        const token = adminRes.token;
+        cy.request({
+          method: 'GET',
+          url: `/api/admin/pendaftaran/${dataResp.id}/dokumen/akta`,
+          headers: { Authorization: `Bearer ${token}` },
+          encoding: 'binary',
+        }).then((dokRes) => {
+          expect(dokRes.status).to.eq(200);
+          expect(dokRes.headers['content-type']).to.include('image/png');
+        });
+
+        cy.request({
+          method: 'DELETE',
+          url: `/api/admin/pendaftaran/${dataResp.id}`,
+          headers: { Authorization: `Bearer ${token}` },
+        }).then((delRes) => {
+          expect(delRes.status).to.eq(200);
+        });
       });
     });
   });

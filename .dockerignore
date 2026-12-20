@@ -7,7 +7,11 @@ dist
 build
 cypress
 laporan_automation_testing
+MODUL_PEMAHAMAN_SD_QITA
+postman
 database/exports
+database/backups
+storage/app/private
 storage/logs/*.log
 *.log
 .DS_Store
