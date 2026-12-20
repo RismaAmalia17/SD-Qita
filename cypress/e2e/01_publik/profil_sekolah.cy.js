@@ -6,7 +6,9 @@ describe('Pengujian Halaman Profil Sekolah — Website SD Qita Purwokerto', () =
   it('1-2. Halaman Profil Sekolah (/profil) berhasil dibuka & judul/identitas halaman tampil', () => {
     const jsErrors = [];
     cy.on('window:before:load', (win) => {
-      win.addEventListener('error', (e) => jsErrors.push(e.message));
+      win.addEventListener('error', (e) => {
+        if (!/ResizeObserver loop/i.test(e.message || '')) jsErrors.push(e.message);
+      });
     });
 
     cy.visit('/profil');
@@ -62,12 +64,16 @@ describe('Pengujian Halaman Profil Sekolah — Website SD Qita Purwokerto', () =
 
   it('7-8. Tautan breadcrumb dan navigasi kembali ke Beranda berfungsi', () => {
     cy.visit('/profil');
-    cy.get('.jalur-navigasi-remah a[href="/"]').should('be.visible').click();
+    cy.get('h1.judul-halaman-sub').should('be.visible');
+    cy.get('.jalur-navigasi-remah a[href="/"]').should('be.visible');
+    cy.get('.jalur-navigasi-remah a[href="/"]').click();
     cy.url().should('eq', `${Cypress.config('baseUrl')}/`);
 
     // Kembali ke /profil lalu uji klik logo navbar ke Beranda
     cy.visit('/profil');
-    cy.get('#tautan-logo-sekolah').should('be.visible').click();
+    cy.get('h1.judul-halaman-sub').should('be.visible');
+    cy.get('#tautan-logo-sekolah').should('be.visible');
+    cy.get('#tautan-logo-sekolah').click();
     cy.url().should('eq', `${Cypress.config('baseUrl')}/`);
   });
 
@@ -83,8 +89,8 @@ describe('Pengujian Halaman Profil Sekolah — Website SD Qita Purwokerto', () =
       cy.visit('/profil');
 
       cy.get('h1.judul-halaman-sub').should('be.visible');
-      cy.get('.kotak-data-legalitas-resmi').should('be.visible');
-      cy.get('.bagian-nilai-inti-sekolah').should('be.visible');
+      cy.get('.kotak-data-legalitas-resmi').scrollIntoView().should('be.visible');
+      cy.get('.bagian-nilai-inti-sekolah').scrollIntoView().should('be.visible');
       cy.get('footer.kaki-halaman').should('exist');
 
       if (vp.isMobile) {

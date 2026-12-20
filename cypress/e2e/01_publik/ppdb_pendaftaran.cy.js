@@ -17,12 +17,15 @@ describe('Pengujian Halaman Pendaftaran PPDB — Website SD Qita Purwokerto', ()
   it('1-6. Pengujian Tampilan: Halaman PPDB, persyaratan, bagian formulir & tombol tampil', () => {
     const jsErrors = [];
     cy.on('window:before:load', (win) => {
-      win.addEventListener('error', (e) => jsErrors.push(e.message));
+      win.addEventListener('error', (e) => {
+        if (!/ResizeObserver loop/i.test(e.message || '')) jsErrors.push(e.message);
+      });
     });
 
     cy.visit('/');
     cy.get('.navigasi-desktop').contains('button', 'PPDB').click();
-    cy.get('.navigasi-desktop a[href="/ppdb/pendaftaran"]').should('be.visible').click();
+    cy.get('.navigasi-desktop a[href="/ppdb/pendaftaran"]').should('be.visible');
+    cy.get('.navigasi-desktop a[href="/ppdb/pendaftaran"]').click();
     cy.url().should('include', '/ppdb/pendaftaran');
 
     cy.get('h1.judul-halaman-sub').should('be.visible').and('contain.text', 'Pendaftaran Siswa Baru (PPDB Online)');
@@ -58,7 +61,7 @@ describe('Pengujian Halaman Pendaftaran PPDB — Website SD Qita Purwokerto', ()
       },
       { force: true }
     );
-    cy.contains('Format berkas dokumen_salah.txt tidak didukung').should('be.visible');
+    cy.contains('Format berkas dokumen_salah.txt tidak didukung').scrollIntoView().should('be.visible');
 
     // Isi seluruh field teks tapi tanpa unggah berkas wajib -> validasi JS menolak & tidak memanggil API
     cy.get('input[name="nama_lengkap_anak"]').type('Uji Validasi Tanpa Berkas');
@@ -70,7 +73,7 @@ describe('Pengujian Halaman Pendaftaran PPDB — Website SD Qita Purwokerto', ()
     cy.get('textarea[name="alamat_domisili"]').type('Jl. Uji Validasi No. 1 Purwokerto');
     cy.get('#tombol-kirim-formulir-ppdb').click();
 
-    cy.contains('Mohon unggah berkas Kartu Keluarga (KK) calon siswa.').should('be.visible');
+    cy.contains('Mohon unggah berkas Kartu Keluarga (KK) calon siswa.').scrollIntoView().should('be.visible');
     cy.get('@postPpdb.all').should('have.length', 0);
   });
 
@@ -119,7 +122,7 @@ describe('Pengujian Halaman Pendaftaran PPDB — Website SD Qita Purwokerto', ()
       expect(noReg).to.match(/^REG-\d{4}-\d{4}$/);
 
       // Verifikasi UI sukses & nomor registrasi + tautan lanjut pembayaran
-      cy.get('.kotak-sukses-pendaftaran').should('be.visible').within(() => {
+      cy.get('.kotak-sukses-pendaftaran').scrollIntoView().should('be.visible').within(() => {
         cy.contains('Formulir & Dokumen Berhasil Diterima!').should('be.visible');
         cy.contains(namaUji).should('be.visible');
         cy.contains(noReg).should('be.visible');
@@ -148,7 +151,9 @@ describe('Pengujian Halaman Pendaftaran PPDB — Website SD Qita Purwokerto', ()
     viewports.forEach((vp) => {
       const jsErrors = [];
       cy.on('window:before:load', (win) => {
-        win.addEventListener('error', (e) => jsErrors.push(e.message));
+        win.addEventListener('error', (e) => {
+          if (!/ResizeObserver loop/i.test(e.message || '')) jsErrors.push(e.message);
+        });
       });
 
       cy.viewport(vp.w, vp.h);

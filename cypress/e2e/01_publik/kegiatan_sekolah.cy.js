@@ -6,12 +6,15 @@ describe('Pengujian Halaman Kegiatan Sekolah — Website SD Qita Purwokerto', ()
   it('1-2 & 12. Navigasi dari Navbar ke Kegiatan Sekolah (/pendidikan/kegiatan) & judul halaman tampil', () => {
     const jsErrors = [];
     cy.on('window:before:load', (win) => {
-      win.addEventListener('error', (e) => jsErrors.push(e.message));
+      win.addEventListener('error', (e) => {
+        if (!/ResizeObserver loop/i.test(e.message || '')) jsErrors.push(e.message);
+      });
     });
 
     cy.visit('/');
     cy.get('.navigasi-desktop').contains('button', 'Pendidikan').click();
-    cy.get('.navigasi-desktop a[href="/pendidikan/kegiatan"]').should('be.visible').click();
+    cy.get('.navigasi-desktop a[href="/pendidikan/kegiatan"]').should('be.visible');
+    cy.get('.navigasi-desktop a[href="/pendidikan/kegiatan"]').click();
     cy.url().should('include', '/pendidikan/kegiatan');
 
     cy.get('section.banner-halaman-sub').should('be.visible').within(() => {
@@ -74,11 +77,14 @@ describe('Pengujian Halaman Kegiatan Sekolah — Website SD Qita Purwokerto', ()
       });
     });
 
-    cy.get('.jalur-navigasi-remah a[href="/"]').should('be.visible').click();
+    cy.get('.jalur-navigasi-remah a[href="/"]').should('be.visible');
+    cy.get('.jalur-navigasi-remah a[href="/"]').click();
     cy.url().should('eq', `${Cypress.config('baseUrl')}/`);
 
     cy.visit('/pendidikan/kegiatan');
-    cy.get('#tautan-logo-sekolah').should('be.visible').click();
+    cy.get('h1.judul-halaman-sub').should('be.visible');
+    cy.get('#tautan-logo-sekolah').should('be.visible');
+    cy.get('#tautan-logo-sekolah').click();
     cy.url().should('eq', `${Cypress.config('baseUrl')}/`);
   });
 

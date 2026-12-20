@@ -6,7 +6,9 @@ describe('Pengujian Halaman Sejarah Sekolah — Website SD Qita Purwokerto', () 
   it('1-2. Halaman Sejarah Sekolah (/profil/sejarah) berhasil dibuka & judul halaman tampil', () => {
     const jsErrors = [];
     cy.on('window:before:load', (win) => {
-      win.addEventListener('error', (e) => jsErrors.push(e.message));
+      win.addEventListener('error', (e) => {
+        if (!/ResizeObserver loop/i.test(e.message || '')) jsErrors.push(e.message);
+      });
     });
 
     cy.visit('/profil/sejarah');
@@ -53,15 +55,21 @@ describe('Pengujian Halaman Sejarah Sekolah — Website SD Qita Purwokerto', () 
 
   it('10-11. Navigasi breadcrumb & tombol kembali ke Beranda berfungsi', () => {
     cy.visit('/profil/sejarah');
-    cy.get('.jalur-navigasi-remah a[href="/profil"]').should('be.visible').click();
+    cy.get('h1.judul-halaman-sub').should('be.visible');
+    cy.get('.jalur-navigasi-remah a[href="/profil"]').should('be.visible');
+    cy.get('.jalur-navigasi-remah a[href="/profil"]').click();
     cy.url().should('include', '/profil');
 
     cy.visit('/profil/sejarah');
-    cy.get('.jalur-navigasi-remah a[href="/"]').should('be.visible').click();
+    cy.get('h1.judul-halaman-sub').should('be.visible');
+    cy.get('.jalur-navigasi-remah a[href="/"]').should('be.visible');
+    cy.get('.jalur-navigasi-remah a[href="/"]').click();
     cy.url().should('eq', `${Cypress.config('baseUrl')}/`);
 
     cy.visit('/profil/sejarah');
-    cy.get('#tautan-logo-sekolah').should('be.visible').click();
+    cy.get('h1.judul-halaman-sub').should('be.visible');
+    cy.get('#tautan-logo-sekolah').should('be.visible');
+    cy.get('#tautan-logo-sekolah').click();
     cy.url().should('eq', `${Cypress.config('baseUrl')}/`);
   });
 

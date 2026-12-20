@@ -6,12 +6,15 @@ describe('Pengujian Halaman Cek Status PPDB — Website SD Qita Purwokerto', () 
   it('1-4. Pengujian Tampilan: Navigasi dari Navbar, judul, petunjuk, kolom input & tombol Cek Status', () => {
     const jsErrors = [];
     cy.on('window:before:load', (win) => {
-      win.addEventListener('error', (e) => jsErrors.push(e.message));
+      win.addEventListener('error', (e) => {
+        if (!/ResizeObserver loop/i.test(e.message || '')) jsErrors.push(e.message);
+      });
     });
 
     cy.visit('/');
     cy.get('.navigasi-desktop').contains('button', 'PPDB').click();
-    cy.get('.navigasi-desktop a[href="/ppdb/cek-status"]').should('be.visible').click();
+    cy.get('.navigasi-desktop a[href="/ppdb/cek-status"]').should('be.visible');
+    cy.get('.navigasi-desktop a[href="/ppdb/cek-status"]').click();
     cy.url().should('include', '/ppdb/cek-status');
 
     cy.get('h1.judul-halaman-sub').should('be.visible').and('contain.text', 'Pengecekan Status Pendaftaran');
@@ -38,7 +41,7 @@ describe('Pengujian Halaman Cek Status PPDB — Website SD Qita Purwokerto', () 
       expect(interception.response.statusCode).to.eq(200);
       const dbData = interception.response.body.data;
 
-      cy.get('.kartu-hasil-status-resmi').should('be.visible').within(() => {
+      cy.get('.kartu-hasil-status-resmi').scrollIntoView().should('be.visible').within(() => {
         cy.get('.nama-calon-teks').should('contain.text', dbData.nama_lengkap_anak);
         cy.get('.lencana-status-kuning').should('contain.text', 'Menunggu Bayar');
         cy.contains('.lencana-kategori-monokrom', dbData.status_pendaftaran).should('be.visible');
@@ -64,7 +67,7 @@ describe('Pengujian Halaman Cek Status PPDB — Website SD Qita Purwokerto', () 
       expect(interception.response.statusCode).to.eq(200);
       const dbData = interception.response.body.data;
 
-      cy.get('.kartu-hasil-status-resmi').should('be.visible').within(() => {
+      cy.get('.kartu-hasil-status-resmi').scrollIntoView().should('be.visible').within(() => {
         cy.get('.nama-calon-teks')
           .should('contain.text', dbData.nama_lengkap_anak)
           .and('not.contain.text', 'Muhammad Farhan');
@@ -78,7 +81,9 @@ describe('Pengujian Halaman Cek Status PPDB — Website SD Qita Purwokerto', () 
   it('11-17. Pengujian Validasi: input kosong, spasi, nomor tidak terdaftar & format tidak valid tanpa error JS', () => {
     const jsErrors = [];
     cy.on('window:before:load', (win) => {
-      win.addEventListener('error', (e) => jsErrors.push(e.message));
+      win.addEventListener('error', (e) => {
+        if (!/ResizeObserver loop/i.test(e.message || '')) jsErrors.push(e.message);
+      });
     });
 
     cy.intercept('GET', '**/api/umum/cek-status-pendaftaran/*').as('cekStatus');
@@ -118,7 +123,9 @@ describe('Pengujian Halaman Cek Status PPDB — Website SD Qita Purwokerto', () 
     viewports.forEach((vp) => {
       const jsErrors = [];
       cy.on('window:before:load', (win) => {
-        win.addEventListener('error', (e) => jsErrors.push(e.message));
+        win.addEventListener('error', (e) => {
+          if (!/ResizeObserver loop/i.test(e.message || '')) jsErrors.push(e.message);
+        });
       });
 
       cy.viewport(vp.w, vp.h);

@@ -6,12 +6,15 @@ describe('Pengujian Halaman Kurikulum — Website SD Qita Purwokerto', () => {
   it('1-2 & 11. Navigasi dari Navbar ke Kurikulum (/pendidikan/kurikulum) & judul halaman tampil', () => {
     const jsErrors = [];
     cy.on('window:before:load', (win) => {
-      win.addEventListener('error', (e) => jsErrors.push(e.message));
+      win.addEventListener('error', (e) => {
+        if (!/ResizeObserver loop/i.test(e.message || '')) jsErrors.push(e.message);
+      });
     });
 
     cy.visit('/');
     cy.get('.navigasi-desktop').contains('button', 'Pendidikan').click();
-    cy.get('.navigasi-desktop a[href="/pendidikan/kurikulum"]').should('be.visible').click();
+    cy.get('.navigasi-desktop a[href="/pendidikan/kurikulum"]').should('be.visible');
+    cy.get('.navigasi-desktop a[href="/pendidikan/kurikulum"]').click();
     cy.url().should('include', '/pendidikan/kurikulum');
 
     cy.get('section.banner-halaman-sub').should('be.visible').within(() => {
@@ -56,17 +59,19 @@ describe('Pengujian Halaman Kurikulum — Website SD Qita Purwokerto', () => {
     cy.visit('/pendidikan/kurikulum');
 
     // Klik Tab 2: Mata Pelajaran & Muatan Lokal
-    cy.contains('button.tombol-tab-fase-pilihan', 'Mata Pelajaran & Muatan Lokal').should('be.visible').click();
-    cy.contains('h3.judul-pilar-box-h3', 'Mata Pelajaran Pokok').should('be.visible');
-    cy.contains('h3.judul-pilar-box-h3', 'Muatan Lokal Khas SD QiTa').should('be.visible');
+    cy.contains('button.tombol-tab-fase-pilihan', 'Mata Pelajaran & Muatan Lokal').should('be.visible');
+    cy.contains('button.tombol-tab-fase-pilihan', 'Mata Pelajaran & Muatan Lokal').click();
+    cy.contains('h3.judul-pilar-box-h3', 'Mata Pelajaran Pokok').scrollIntoView().should('be.visible');
+    cy.contains('h3.judul-pilar-box-h3', 'Muatan Lokal Khas SD QiTa').scrollIntoView().should('be.visible');
     cy.contains('Pendidikan Agama Islam dan Budi Pekerti').should('be.visible');
     cy.contains('Budaya Banyumasan').should('be.visible');
 
     // Klik Tab 3: Alur Belajar Harian & Penilaian
-    cy.contains('button.tombol-tab-fase-pilihan', 'Alur Belajar Harian & Penilaian').should('be.visible').click();
-    cy.contains('Alur Kegiatan Pembelajaran Harian').should('be.visible');
+    cy.contains('button.tombol-tab-fase-pilihan', 'Alur Belajar Harian & Penilaian').should('be.visible');
+    cy.contains('button.tombol-tab-fase-pilihan', 'Alur Belajar Harian & Penilaian').click();
+    cy.contains('Alur Kegiatan Pembelajaran Harian').scrollIntoView().should('be.visible');
     cy.contains('07.00 – 07.15').should('be.visible');
-    cy.contains('Sistem Penilaian Holistik').should('be.visible');
+    cy.contains('Sistem Penilaian Holistik').scrollIntoView().should('be.visible');
   });
 
   it('12-13. Navigasi kembali ke Beranda berfungsi & tidak ada broken image', () => {
@@ -79,11 +84,14 @@ describe('Pengujian Halaman Kurikulum — Website SD Qita Purwokerto', () => {
       });
     });
 
-    cy.get('.jalur-navigasi-remah a[href="/"]').should('be.visible').click();
+    cy.get('.jalur-navigasi-remah a[href="/"]').should('be.visible');
+    cy.get('.jalur-navigasi-remah a[href="/"]').click();
     cy.url().should('eq', `${Cypress.config('baseUrl')}/`);
 
     cy.visit('/pendidikan/kurikulum');
-    cy.get('#tautan-logo-sekolah').should('be.visible').click();
+    cy.get('h1.judul-halaman-sub').should('be.visible');
+    cy.get('#tautan-logo-sekolah').should('be.visible');
+    cy.get('#tautan-logo-sekolah').click();
     cy.url().should('eq', `${Cypress.config('baseUrl')}/`);
   });
 

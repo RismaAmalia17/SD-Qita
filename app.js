@@ -20,6 +20,8 @@ const publicDir = path.join(rootDir, 'public');
 
 // Percayai reverse proxy HTTPS (Railway Edge Proxy)
 app.set('trust proxy', 1);
+// Nonaktifkan ETag agar endpoint REST API selalu mengembalikan JSON 200 segar (bukan 304 kosong)
+app.set('etag', false);
 
 app.use(
   helmet({
@@ -64,6 +66,14 @@ app.get('/api/health', async (_req, res) => {
     laravel_internal: laravel,
     waktu: new Date().toISOString(),
   });
+});
+
+// Pastikan respons API tidak di-cache oleh browser agar polling & cek status selalu akurat
+app.use('/api', (_req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  next();
 });
 
 // Pemasangan seluruh router REST API modular

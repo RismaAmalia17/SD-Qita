@@ -10,7 +10,8 @@ describe('Pengujian Halaman Fasilitas — Website SD Qita Purwokerto', () => {
     });
 
     cy.visit('/');
-    cy.get('.navigasi-desktop a[href="/fasilitas"]').should('be.visible').click();
+    cy.get('.navigasi-desktop a[href="/fasilitas"]').should('be.visible');
+    cy.get('.navigasi-desktop a[href="/fasilitas"]').click();
     cy.url().should('include', '/fasilitas');
 
     cy.get('section.banner-halaman-sub').should('be.visible').within(() => {
@@ -69,11 +70,14 @@ describe('Pengujian Halaman Fasilitas — Website SD Qita Purwokerto', () => {
       });
     });
 
-    cy.get('.jalur-navigasi-remah a[href="/"]').should('be.visible').click();
+    cy.get('.jalur-navigasi-remah a[href="/"]').should('be.visible');
+    cy.get('.jalur-navigasi-remah a[href="/"]').click();
     cy.url().should('eq', `${Cypress.config('baseUrl')}/`);
 
     cy.visit('/fasilitas');
-    cy.get('#tautan-logo-sekolah').should('be.visible').click();
+    cy.get('h1.judul-halaman-sub').should('be.visible');
+    cy.get('#tautan-logo-sekolah').should('be.visible');
+    cy.get('#tautan-logo-sekolah').click();
     cy.url().should('eq', `${Cypress.config('baseUrl')}/`);
   });
 

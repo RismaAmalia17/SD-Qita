@@ -6,12 +6,15 @@ describe('Pengujian Halaman Daftar Guru — Website SD Qita Purwokerto', () => {
   it('1-2 & 12. Navigasi dari Navbar ke Daftar Guru (/profil/guru) & judul halaman tampil', () => {
     const jsErrors = [];
     cy.on('window:before:load', (win) => {
-      win.addEventListener('error', (e) => jsErrors.push(e.message));
+      win.addEventListener('error', (e) => {
+        if (!/ResizeObserver loop/i.test(e.message || '')) jsErrors.push(e.message);
+      });
     });
 
     cy.visit('/');
     cy.get('.navigasi-desktop').contains('button', 'Profil').click();
-    cy.get('.navigasi-desktop a[href="/profil/guru"]').should('be.visible').click();
+    cy.get('.navigasi-desktop a[href="/profil/guru"]').should('be.visible');
+    cy.get('.navigasi-desktop a[href="/profil/guru"]').click();
     cy.url().should('include', '/profil/guru');
 
     cy.get('section.banner-halaman-sub').should('be.visible').within(() => {

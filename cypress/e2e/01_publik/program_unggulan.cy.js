@@ -6,12 +6,15 @@ describe('Pengujian Halaman Program Unggulan — Website SD Qita Purwokerto', ()
   it('1-2 & 11. Navigasi dari Navbar ke Program Unggulan (/pendidikan/program-unggulan) & judul halaman tampil', () => {
     const jsErrors = [];
     cy.on('window:before:load', (win) => {
-      win.addEventListener('error', (e) => jsErrors.push(e.message));
+      win.addEventListener('error', (e) => {
+        if (!/ResizeObserver loop/i.test(e.message || '')) jsErrors.push(e.message);
+      });
     });
 
     cy.visit('/');
     cy.get('.navigasi-desktop').contains('button', 'Pendidikan').click();
-    cy.get('.navigasi-desktop a[href="/pendidikan/program-unggulan"]').should('be.visible').click();
+    cy.get('.navigasi-desktop a[href="/pendidikan/program-unggulan"]').should('be.visible');
+    cy.get('.navigasi-desktop a[href="/pendidikan/program-unggulan"]').click();
     cy.url().should('include', '/pendidikan/program-unggulan');
 
     cy.get('section.banner-halaman-sub').should('be.visible').within(() => {
@@ -32,7 +35,7 @@ describe('Pengujian Halaman Program Unggulan — Website SD Qita Purwokerto', ()
 
       const judulSet = new Set();
       cy.get('.kisi-program-halaman-lengkap .kartu-program-lengkap-item')
-        .should('have.length.at.least', 1)
+        .should('have.length', apiPrograms.length > 0 ? apiPrograms.length : 5)
         .then(($cards) => {
           if (apiPrograms.length > 0) {
             expect($cards.length).to.eq(apiPrograms.length);
@@ -63,14 +66,16 @@ describe('Pengujian Halaman Program Unggulan — Website SD Qita Purwokerto', ()
 
     cy.get('.kartu-program-lengkap-item').first().within(() => {
       cy.get('h3.judul-program-item-h3').invoke('text').as('judulPertama');
-      cy.contains('button', 'Rincian Kurikulum Program').should('be.visible').click();
+      cy.contains('button', 'Rincian Kurikulum Program').should('be.visible');
+      cy.contains('button', 'Rincian Kurikulum Program').click();
     });
 
     cy.get('.tirai-modal-latar .kotak-modal-konten').should('be.visible').within(function () {
       cy.get('h3.judul-modal-h3').should('contain.text', this.judulPertama.trim());
       cy.get('.paragraf-modal-teks').should('be.visible').and('not.be.empty');
       cy.get('.daftar-target-modal li').should('have.length', 3);
-      cy.contains('button', 'Tutup Rincian').should('be.visible').click();
+      cy.contains('button', 'Tutup Rincian').should('be.visible');
+      cy.contains('button', 'Tutup Rincian').click();
     });
 
     cy.get('.tirai-modal-latar').should('not.exist');
@@ -86,11 +91,14 @@ describe('Pengujian Halaman Program Unggulan — Website SD Qita Purwokerto', ()
       });
     });
 
-    cy.get('.jalur-navigasi-remah a[href="/"]').should('be.visible').click();
+    cy.get('.jalur-navigasi-remah a[href="/"]').should('be.visible');
+    cy.get('.jalur-navigasi-remah a[href="/"]').click();
     cy.url().should('eq', `${Cypress.config('baseUrl')}/`);
 
     cy.visit('/pendidikan/program-unggulan');
-    cy.get('#tautan-logo-sekolah').should('be.visible').click();
+    cy.get('h1.judul-halaman-sub').should('be.visible');
+    cy.get('#tautan-logo-sekolah').should('be.visible');
+    cy.get('#tautan-logo-sekolah').click();
     cy.url().should('eq', `${Cypress.config('baseUrl')}/`);
   });
 

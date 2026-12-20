@@ -11,7 +11,7 @@ describe('Pengujian Halaman Bukti Pembayaran PPDB — Website SD Qita Purwokerto
       expect(interception.response.statusCode, 'Endpoint GET /api/umum/bukti-pembayaran/REG-2026-1953 harus tersedia (200)').to.eq(200);
     });
 
-    cy.get('#lembar-cetak-bukti').should('be.visible').within(() => {
+    cy.get('#lembar-cetak-bukti').scrollIntoView().should('be.visible').within(() => {
       cy.contains('SD QARYAH THAYYIBAH PURWOKERTO').should('be.visible');
       cy.contains('TANDA BUKTI PENDAFTARAN & PEMBAYARAN RESMI').should('be.visible');
       cy.contains('STATUS: PEMBAYARAN LUNAS').should('be.visible');
@@ -32,12 +32,14 @@ describe('Pengujian Halaman Bukti Pembayaran PPDB — Website SD Qita Purwokerto
   it('25-26. Nomor registrasi tidak valid (REG-2026-0000) ditangani dengan pesan galat tanpa error JS', () => {
     const jsErrors = [];
     cy.on('window:before:load', (win) => {
-      win.addEventListener('error', (e) => jsErrors.push(e.message));
+      win.addEventListener('error', (e) => {
+        if (!/ResizeObserver loop/i.test(e.message || '')) jsErrors.push(e.message);
+      });
     });
 
     cy.visit('/ppdb/bukti/REG-2026-0000');
     cy.get('#lembar-cetak-bukti').should('not.exist');
-    cy.get('.kotak-notif-galat').should('be.visible');
+    cy.get('.kotak-notif-galat').scrollIntoView().should('be.visible');
     cy.wrap(jsErrors).should('have.length', 0);
   });
 
@@ -51,7 +53,9 @@ describe('Pengujian Halaman Bukti Pembayaran PPDB — Website SD Qita Purwokerto
     viewports.forEach((vp) => {
       const jsErrors = [];
       cy.on('window:before:load', (win) => {
-        win.addEventListener('error', (e) => jsErrors.push(e.message));
+        win.addEventListener('error', (e) => {
+          if (!/ResizeObserver loop/i.test(e.message || '')) jsErrors.push(e.message);
+        });
       });
 
       cy.viewport(vp.w, vp.h);

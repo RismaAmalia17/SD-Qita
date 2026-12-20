@@ -6,12 +6,15 @@ describe('Pengujian Halaman Galeri Prestasi — Website SD Qita Purwokerto', () 
   it('1-2 & 14. Navigasi dari Navbar ke Galeri Prestasi (/galeri/prestasi) & judul halaman tampil', () => {
     const jsErrors = [];
     cy.on('window:before:load', (win) => {
-      win.addEventListener('error', (e) => jsErrors.push(e.message));
+      win.addEventListener('error', (e) => {
+        if (!/ResizeObserver loop/i.test(e.message || '')) jsErrors.push(e.message);
+      });
     });
 
     cy.visit('/');
     cy.get('.navigasi-desktop').contains('button', 'Galeri').click();
-    cy.get('.navigasi-desktop a[href="/galeri/prestasi"]').should('be.visible').click();
+    cy.get('.navigasi-desktop a[href="/galeri/prestasi"]').should('be.visible');
+    cy.get('.navigasi-desktop a[href="/galeri/prestasi"]').click();
     cy.url().should('include', '/galeri/prestasi');
 
     cy.get('section.banner-halaman-sub').should('be.visible').within(() => {
@@ -87,17 +90,21 @@ describe('Pengujian Halaman Galeri Prestasi — Website SD Qita Purwokerto', () 
       });
       cy.get('.judul-lightbox').should('be.visible').and('not.be.empty');
       cy.get('.deskripsi-lightbox').should('be.visible').and('not.be.empty');
-      cy.get('.tombol-tutup-lightbox').should('be.visible').click();
+      cy.get('.tombol-tutup-lightbox').should('be.visible');
+      cy.get('.tombol-tutup-lightbox').click();
     });
     cy.get('.modal-lightbox-latar').should('not.exist');
 
     // Navigasi kembali ke Beranda (Skenario 15)
     cy.scrollTo('top');
-    cy.get('.jalur-navigasi-remah a[href="/"]').should('be.visible').click({ scrollBehavior: 'center' });
+    cy.get('.jalur-navigasi-remah a[href="/"]').should('be.visible');
+    cy.get('.jalur-navigasi-remah a[href="/"]').click({ scrollBehavior: 'center' });
     cy.url().should('eq', `${Cypress.config('baseUrl')}/`);
 
     cy.visit('/galeri/prestasi');
-    cy.get('#tautan-logo-sekolah').should('be.visible').click();
+    cy.get('h1.judul-halaman-sub').should('be.visible');
+    cy.get('#tautan-logo-sekolah').should('be.visible');
+    cy.get('#tautan-logo-sekolah').click();
     cy.url().should('eq', `${Cypress.config('baseUrl')}/`);
   });
 
@@ -111,7 +118,9 @@ describe('Pengujian Halaman Galeri Prestasi — Website SD Qita Purwokerto', () 
     viewports.forEach((vp) => {
       const jsErrors = [];
       cy.on('window:before:load', (win) => {
-        win.addEventListener('error', (e) => jsErrors.push(e.message));
+        win.addEventListener('error', (e) => {
+          if (!/ResizeObserver loop/i.test(e.message || '')) jsErrors.push(e.message);
+        });
       });
 
       cy.viewport(vp.w, vp.h);

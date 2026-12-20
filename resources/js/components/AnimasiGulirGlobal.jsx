@@ -17,10 +17,10 @@ export default function AnimasiGulirGlobal() {
     const ambilSemuaElemenTarget = () => {
       const kumpulan = new Set();
 
-      // 1. Banner Sub-Halaman & Hero Section
+      // 1. Hero Section (Banner sub-halaman di atas lipatan tetap langsung terlihat)
       document
         .querySelectorAll(
-          '.banner-halaman-sub, .seksi-hero-beranda, .kolom-teks-hero, .kolom-visual-hero, .bingkai-foto-hero'
+          '.seksi-hero-beranda, .kolom-teks-hero, .kolom-visual-hero, .bingkai-foto-hero'
         )
         .forEach((el) => kumpulan.add(el));
 
@@ -65,8 +65,28 @@ export default function AnimasiGulirGlobal() {
           ].join(', ')
         )
         .forEach((el) => {
-          // Jangan masukkan navbar, menu dropdown, footer kaki halaman, atau tombol kecil
+          // Jangan sembunyikan navbar, menu dropdown, footer, tombol, atau kartu/notifikasi dinamis PPDB & modal
+          const adalahElemenDinamisKritis =
+            el.classList.contains('kotak-notif-galat') ||
+            el.classList.contains('kotak-galat-pencarian') ||
+            el.classList.contains('kotak-sukses-pendaftaran') ||
+            el.classList.contains('kotak-memuat-tengah') ||
+            el.classList.contains('kotak-peringatan-pembayaran-tertunda') ||
+            el.classList.contains('kotak-jadwal-observasi-aktif') ||
+            el.classList.contains('kotak-catatan-verifikasi-sekolah') ||
+            el.classList.contains('kartu-hasil-status-resmi') ||
+            el.classList.contains('kartu-rincian-tagihan-premium') ||
+            el.classList.contains('kotak-nominal-pembayaran') ||
+            el.classList.contains('wadah-tombol-aksi-bayar') ||
+            el.classList.contains('lembar-kertas-bukti-resmi') ||
+            el.classList.contains('kotak-modal-konten') ||
+            Boolean(
+              el.closest(
+                '.kartu-rincian-tagihan-premium, .lembar-kertas-bukti-resmi, .kartu-hasil-status-resmi, .kotak-sukses-pendaftaran, .kotak-modal-konten'
+              )
+            );
           if (
+            !adalahElemenDinamisKritis &&
             !el.closest('header.bilah-navigasi') &&
             !el.closest('footer.kaki-halaman') &&
             !el.classList.contains('wadah-halaman') &&
@@ -154,13 +174,11 @@ export default function AnimasiGulirGlobal() {
           el.classList.add('efek-gulir');
         }
 
-        // Cek apakah elemen sudah langsung berada di layar saat halaman dimuat
+        // Cek apakah elemen sudah berada di layar atau sudah terlewati ke atas saat inisialisasi
         const batas = el.getBoundingClientRect();
-        if (batas.top < window.innerHeight && batas.bottom > 0) {
-          // Berada di layar atas langsung: animasikan dengan jeda mikro agar terlihat mengalir
-          setTimeout(() => {
-            el.classList.add('muncul-aktif');
-          }, 40);
+        if (batas.top < window.innerHeight) {
+          // Segera tampilkan agar elemen tidak pernah terjebak pada opacity: 0
+          el.classList.add('muncul-aktif');
         } else {
           // Berada di bawah: amati saat scroll
           pengamat.observe(el);

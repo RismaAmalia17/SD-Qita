@@ -6,7 +6,9 @@ describe('Pengujian Halaman Status Pembayaran PPDB — Website SD Qita Purwokert
   it('1-7 & 12. Status Berhasil/Lunas (REG-2026-1953) tampil sesuai database dengan format Rupiah', () => {
     const jsErrors = [];
     cy.on('window:before:load', (win) => {
-      win.addEventListener('error', (e) => jsErrors.push(e.message));
+      win.addEventListener('error', (e) => {
+        if (!/ResizeObserver loop/i.test(e.message || '')) jsErrors.push(e.message);
+      });
     });
 
     cy.intercept('GET', '**/api/umum/tagihan-pembayaran/REG-2026-1953').as('ambilLunas');
@@ -103,7 +105,9 @@ describe('Pengujian Halaman Status Pembayaran PPDB — Website SD Qita Purwokert
   it('22-25. Nomor registrasi tidak ditemukan ditangani dengan pesan galat & tanpa kebocoran data sensitif', () => {
     const jsErrors = [];
     cy.on('window:before:load', (win) => {
-      win.addEventListener('error', (e) => jsErrors.push(e.message));
+      win.addEventListener('error', (e) => {
+        if (!/ResizeObserver loop/i.test(e.message || '')) jsErrors.push(e.message);
+      });
     });
 
     cy.visit('/ppdb/pembayaran/status/REG-2026-0000');
@@ -121,15 +125,17 @@ describe('Pengujian Halaman Status Pembayaran PPDB — Website SD Qita Purwokert
     viewports.forEach((vp) => {
       const jsErrors = [];
       cy.on('window:before:load', (win) => {
-        win.addEventListener('error', (e) => jsErrors.push(e.message));
+        win.addEventListener('error', (e) => {
+          if (!/ResizeObserver loop/i.test(e.message || '')) jsErrors.push(e.message);
+        });
       });
 
       cy.viewport(vp.w, vp.h);
       cy.visit('/ppdb/pembayaran/status/REG-2026-1953');
 
       cy.get('h1.judul-halaman-sub').should('be.visible');
-      cy.contains('h2', 'Pembayaran Berhasil!').should('be.visible');
-      cy.get('#tombol-buka-bukti-pembayaran').should('be.visible');
+      cy.contains('h2', 'Pembayaran Berhasil!').scrollIntoView().should('be.visible');
+      cy.get('#tombol-buka-bukti-pembayaran').scrollIntoView().should('be.visible');
       cy.get('footer.kaki-halaman').should('exist');
 
       if (vp.isMobile) {

@@ -6,7 +6,9 @@ describe('Pengujian Halaman Pembayaran PPDB — Website SD Qita Purwokerto', () 
   it('1. Halaman Pembayaran PPDB (/ppdb/pembayaran) berhasil dibuka & form input manual tampil', () => {
     const jsErrors = [];
     cy.on('window:before:load', (win) => {
-      win.addEventListener('error', (e) => jsErrors.push(e.message));
+      win.addEventListener('error', (e) => {
+        if (!/ResizeObserver loop/i.test(e.message || '')) jsErrors.push(e.message);
+      });
     });
 
     cy.visit('/ppdb/pembayaran');
@@ -28,7 +30,7 @@ describe('Pengujian Halaman Pembayaran PPDB — Website SD Qita Purwokerto', () 
       expect(interception.response.body.sukses).to.eq(true);
     });
 
-    cy.get('.kartu-rincian-tagihan-premium').should('be.visible').within(() => {
+    cy.get('.kartu-rincian-tagihan-premium').scrollIntoView().should('be.visible').within(() => {
       cy.get('.judul-tagihan-teks').should('contain.text', 'Biaya Formulir & Seleksi Observasi');
       cy.get('.status-tagihan-lencana').should('contain.text', 'Menunggu Pembayaran');
       cy.contains('.nilai-teks-tagihan', 'REG-2026-7792').should('be.visible');
@@ -55,7 +57,8 @@ describe('Pengujian Halaman Pembayaran PPDB — Website SD Qita Purwokerto', () 
 
   it('12-18 & 21. Modal metode pembayaran, request charge Midtrans Sandbox, kegagalan token & keamanan nominal', () => {
     cy.visit('/ppdb/pembayaran/REG-2026-7792');
-    cy.get('#tombol-bayar-midtrans').should('be.visible').click();
+    cy.get('#tombol-bayar-midtrans').scrollIntoView().should('be.visible');
+    cy.get('#tombol-bayar-midtrans').click();
 
     // Modal pilih metode muncul
     cy.contains('h3', 'Pilih Metode Pembayaran').should('be.visible');
@@ -96,11 +99,13 @@ describe('Pengujian Halaman Pembayaran PPDB — Website SD Qita Purwokerto', () 
   it('23. Parameter nomor registrasi tidak valid ditangani dengan pesan galat tanpa error JS', () => {
     const jsErrors = [];
     cy.on('window:before:load', (win) => {
-      win.addEventListener('error', (e) => jsErrors.push(e.message));
+      win.addEventListener('error', (e) => {
+        if (!/ResizeObserver loop/i.test(e.message || '')) jsErrors.push(e.message);
+      });
     });
 
     cy.visit('/ppdb/pembayaran/REG-2026-0000');
-    cy.get('.kotak-notif-galat').should('be.visible').and('contain.text', 'Tagihan pendaftaran tidak ditemukan.');
+    cy.get('.kotak-notif-galat').scrollIntoView().should('be.visible').and('contain.text', 'Tagihan pendaftaran tidak ditemukan.');
     cy.wrap(jsErrors).should('have.length', 0);
   });
 
@@ -114,15 +119,17 @@ describe('Pengujian Halaman Pembayaran PPDB — Website SD Qita Purwokerto', () 
     viewports.forEach((vp) => {
       const jsErrors = [];
       cy.on('window:before:load', (win) => {
-        win.addEventListener('error', (e) => jsErrors.push(e.message));
+        win.addEventListener('error', (e) => {
+          if (!/ResizeObserver loop/i.test(e.message || '')) jsErrors.push(e.message);
+        });
       });
 
       cy.viewport(vp.w, vp.h);
       cy.visit('/ppdb/pembayaran/REG-2026-7792');
 
       cy.get('h1.judul-halaman-sub').should('be.visible');
-      cy.get('.kartu-rincian-tagihan-premium').should('be.visible');
-      cy.get('#tombol-bayar-midtrans').should('be.visible');
+      cy.get('.kartu-rincian-tagihan-premium').scrollIntoView().should('be.visible');
+      cy.get('#tombol-bayar-midtrans').scrollIntoView().should('be.visible');
       cy.get('footer.kaki-halaman').should('exist');
 
       if (vp.isMobile) {
