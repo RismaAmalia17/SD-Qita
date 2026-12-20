@@ -6,7 +6,6 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
-import { io } from 'socket.io-client';
 import {
   LayoutDashboard,
   Receipt,
@@ -403,37 +402,12 @@ export default function HalamanDashboardSiswa({ pengguna, onLogout }) {
     muatTransaksiFilter();
   }, [filterTransaksi, nomorRegistrasiAktif]);
 
-  // SINKRONISASI REAL-TIME: Auto-Deteksi Pelunasan Pembayaran Midtrans Otomatis
+  // SINKRONISASI REAL-TIME: Auto-Polling REST & Focus Listener Pelunasan Pembayaran Midtrans Otomatis
   useEffect(() => {
     if (!dataInstruksiMidtrans?.nomor_transaksi) return;
     if (dataInstruksiMidtrans.status_transaksi === 'Berhasil') return;
 
-    let socket;
-    try {
-      socket = io({
-        transports: ['websocket', 'polling'],
-        reconnectionAttempts: 5,
-      });
-
-      socket.on('pembayaran-tagihan-sukses', (data) => {
-        if (
-          data.nomor_transaksi === dataInstruksiMidtrans.nomor_transaksi ||
-          data.nomor_tagihan === dataInstruksiMidtrans.nomor_tagihan
-        ) {
-          setDataInstruksiMidtrans((prev) => ({ ...prev, status_transaksi: 'Berhasil' }));
-          setPesanNotifikasi({
-            tipe: 'sukses',
-            pesan: 'Pembayaran tagihan Anda berhasil diverifikasi otomatis!',
-          });
-          muatSemuaData();
-        }
-      });
-    } catch (errSocket) {
-      console.warn('Socket real-time listener fallback:', errSocket);
-    }
-
-    // Auto-polling cerdas ke server setiap 2.5 detik untuk mengecek status pembayaran otomatis
-    const intervalPolling = setInterval(async () => {
+    const periksaTagihanMidtrans = async () => {
       try {
         const respon = await cekStatusPembayaranTagihanApi(dataInstruksiMidtrans.nomor_transaksi);
         if (respon.sukses && respon.data?.lunas) {
@@ -447,46 +421,29 @@ export default function HalamanDashboardSiswa({ pengguna, onLogout }) {
       } catch (e) {
         // Abaikan galat jaringan sementara saat polling
       }
-    }, 2500);
+    };
+
+    const intervalPolling = setInterval(periksaTagihanMidtrans, 2500);
+    const tanganiFokus = () => {
+      if (!document.hidden) periksaTagihanMidtrans();
+    };
+    window.addEventListener('focus', tanganiFokus);
+    document.addEventListener('visibilitychange', tanganiFokus);
 
     return () => {
-      if (socket) socket.disconnect();
       clearInterval(intervalPolling);
+      window.removeEventListener('focus', tanganiFokus);
+      document.removeEventListener('visibilitychange', tanganiFokus);
     };
   }, [dataInstruksiMidtrans?.nomor_transaksi, dataInstruksiMidtrans?.status_transaksi]);
 
-  // Real-time listener & Auto-polling verifikasi Top-Up Tabungan via Midtrans
+  // Auto-polling verifikasi Top-Up Tabungan via Midtrans
   useEffect(() => {
     if (!dataInstruksiTopupMidtrans || dataInstruksiTopupMidtrans.status_transaksi === 'Berhasil') {
       return;
     }
 
-    let socket;
-    try {
-      socket = io({
-        transports: ['websocket', 'polling'],
-        reconnectionAttempts: 5,
-      });
-
-      socket.on('topup-tabungan-sukses', (data) => {
-        if (
-          data.nomor_transaksi === dataInstruksiTopupMidtrans.nomor_transaksi ||
-          data.nomor_registrasi === nomorRegistrasiAktif
-        ) {
-          setDataInstruksiTopupMidtrans((prev) => ({ ...prev, status_transaksi: 'Berhasil' }));
-          setPesanNotifikasi({
-            tipe: 'sukses',
-            pesan: 'Top-up saldo tabungan berhasil diverifikasi otomatis!',
-          });
-          muatSemuaData();
-        }
-      });
-    } catch (errSocket) {
-      console.warn('Socket topup listener fallback:', errSocket);
-    }
-
-    // Auto-polling cerdas ke server setiap 2.5 detik untuk mengecek status topup otomatis
-    const intervalPolling = setInterval(async () => {
+    const periksaTopupMidtrans = async () => {
       try {
         const respon = await cekStatusTopupTabunganMidtransApi(dataInstruksiTopupMidtrans.nomor_transaksi);
         if (respon.sukses && respon.data?.lunas) {
@@ -500,11 +457,19 @@ export default function HalamanDashboardSiswa({ pengguna, onLogout }) {
       } catch (e) {
         // Abaikan galat jaringan sementara saat polling
       }
-    }, 2500);
+    };
+
+    const intervalPolling = setInterval(periksaTopupMidtrans, 2500);
+    const tanganiFokus = () => {
+      if (!document.hidden) periksaTopupMidtrans();
+    };
+    window.addEventListener('focus', tanganiFokus);
+    document.addEventListener('visibilitychange', tanganiFokus);
 
     return () => {
-      if (socket) socket.disconnect();
       clearInterval(intervalPolling);
+      window.removeEventListener('focus', tanganiFokus);
+      document.removeEventListener('visibilitychange', tanganiFokus);
     };
   }, [dataInstruksiTopupMidtrans?.nomor_transaksi, dataInstruksiTopupMidtrans?.status_transaksi, nomorRegistrasiAktif]);
 

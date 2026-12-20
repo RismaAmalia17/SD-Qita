@@ -1,6 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
-import { io } from 'socket.io-client';
 import {
   Clock,
   AlertCircle,
@@ -34,14 +33,15 @@ export default function HalamanStatusPembayaranPpdb() {
   const [pesanGalat, setPesanGalat] = useState('');
 
   const periksaStatusTerkini = async (tanpaIndikator = false) => {
-    if (!nomorRegistrasi) return;
+    if (!nomorRegistrasi) return null;
     if (!tanpaIndikator) setSedangMenyegarkan(true);
-    setPesanGalat('');
+    if (!tanpaIndikator) setPesanGalat('');
     try {
       const responTagihan = await ambilTagihanPpdb(nomorRegistrasi);
 
-      if (responTagihan.sukses) {
+      if (responTagihan.sukses && responTagihan.data) {
         setDataTagihan(responTagihan.data);
+        return responTagihan.data;
       } else if (!tanpaIndikator) {
         setPesanGalat(responTagihan.pesan || 'Data pembayaran tidak ditemukan.');
       }
@@ -53,54 +53,57 @@ export default function HalamanStatusPembayaranPpdb() {
       setSedangMemuat(false);
       if (!tanpaIndikator) setSedangMenyegarkan(false);
     }
+    return null;
   };
 
-  // Sinkronisasi Real-Time: Auto-Polling + Socket.IO seketika saat pembayaran selesai di simulator
+  // Sinkronisasi Real-Time: Auto-Polling REST (Memicu rekonsiliasi Midtrans Get Status API) + Focus Listener
+  const pollingSedangBerjalanRef = useRef(false);
+  const statusAkhirTercapaiRef = useRef(false);
+
   useEffect(() => {
-    periksaStatusTerkini();
+    let aktif = true;
+    statusAkhirTercapaiRef.current = false;
 
-    // 1. Inisialisasi Socket.IO real-time listener
-    let socket;
-    try {
-      socket = io();
-      socket.on('pembayaran-sukses', (data) => {
-        if (
-          data.nomor_registrasi === nomorRegistrasi ||
-          data.order_id === dataTagihan?.nomor_transaksi ||
-          data.order_id === dataCharge?.nomor_transaksi ||
-          data.order_id?.includes(nomorRegistrasi)
-        ) {
-          setDataTagihan((lama) => ({
-            ...lama,
-            status_pembayaran: 'Lunas',
-            metode_pembayaran: data.metode_pembayaran || lama?.metode_pembayaran || 'bank_transfer',
-          }));
-          periksaStatusTerkini(true);
-        }
-      });
-    } catch (errSocket) {
-      console.warn('Socket listener fallback:', errSocket.message);
-    }
-
-    // 2. Auto-polling cepat setiap 1.5 detik selama belum Lunas
-    const intervalPolling = setInterval(async () => {
-      if (!nomorRegistrasi) return;
+    const jalankanSinkronisasi = async (tampilkanLoading = false) => {
+      if (!aktif || !nomorRegistrasi || statusAkhirTercapaiRef.current || pollingSedangBerjalanRef.current) {
+        return;
+      }
+      pollingSedangBerjalanRef.current = true;
       try {
-        const respon = await ambilTagihanPpdb(nomorRegistrasi);
-        if (respon.sukses && respon.data) {
-          setDataTagihan(respon.data);
-          if (respon.data.status_pembayaran === 'Lunas') {
-            clearInterval(intervalPolling);
-          }
+        const hasil = await periksaStatusTerkini(!tampilkanLoading);
+        if (hasil && ['Lunas', 'Gagal', 'Kadaluarsa', 'Dibatalkan'].includes(hasil.status_pembayaran)) {
+          statusAkhirTercapaiRef.current = true;
         }
-      } catch (err) {
-        // Fallback hening
+      } finally {
+        pollingSedangBerjalanRef.current = false;
+      }
+    };
+
+    jalankanSinkronisasi(true);
+
+    // Auto-polling tiap 1.5 detik selama transaksi masih Menunggu Pembayaran
+    const intervalPolling = setInterval(() => {
+      if (!statusAkhirTercapaiRef.current) {
+        jalankanSinkronisasi(false);
+      } else {
+        clearInterval(intervalPolling);
       }
     }, 1500);
 
+    // Langsung periksa ulang saat pengguna kembali dari tab Simulator Midtrans
+    const tanganiFokus = () => {
+      if (!document.hidden && !statusAkhirTercapaiRef.current) {
+        jalankanSinkronisasi(false);
+      }
+    };
+    window.addEventListener('focus', tanganiFokus);
+    document.addEventListener('visibilitychange', tanganiFokus);
+
     return () => {
-      if (socket) socket.disconnect();
+      aktif = false;
       clearInterval(intervalPolling);
+      window.removeEventListener('focus', tanganiFokus);
+      document.removeEventListener('visibilitychange', tanganiFokus);
     };
   }, [nomorRegistrasi]);
 

@@ -79,7 +79,9 @@ export async function forwardToLaravel(req, res, targetPath, options = {}) {
       fetchOptions.body = formData;
     } else {
       headers['Content-Type'] = 'application/json';
-      fetchOptions.body = JSON.stringify(req.body ?? {});
+      fetchOptions.body = typeof req.rawJsonBody === 'string' && req.rawJsonBody.length > 0
+        ? req.rawJsonBody
+        : JSON.stringify(req.body ?? {});
     }
   }
 

@@ -7,10 +7,12 @@ use App\Models\NotifikasiAdmin;
 use App\Models\PendaftaranSiswaBaru;
 use App\Models\TabunganSiswa;
 use App\Models\TagihanSiswa;
+use App\Models\TransaksiPembayaranPpdb;
 use App\Models\TransaksiPembayaranTagihan;
 use App\Models\TransaksiTabunganSiswa;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 class MidtransService
 {
@@ -30,7 +32,7 @@ class MidtransService
 
     public function __construct()
     {
-        $this->serverKey = (string) env('MIDTRANS_SERVER_KEY', '');
+        $this->serverKey = trim((string) env('MIDTRANS_SERVER_KEY', ''));
         $this->isProduction = filter_var(env('MIDTRANS_IS_PRODUCTION', false), FILTER_VALIDATE_BOOLEAN);
         $this->apiBaseUrl = $this->isProduction
             ? 'https://api.midtrans.com/v2'
@@ -199,11 +201,279 @@ class MidtransService
         string $grossAmount,
         string $signatureKey
     ): bool {
-        if ($orderId === '' || $statusCode === '' || $grossAmount === '' || $signatureKey === '') {
+        if (
+            $orderId === '' ||
+            $statusCode === '' ||
+            $grossAmount === '' ||
+            $signatureKey === '' ||
+            $this->serverKey === ''
+        ) {
             return false;
         }
-        $expected = hash('sha512', $orderId . $statusCode . $grossAmount . $this->serverKey);
-        return hash_equals($expected, $signatureKey);
+
+        $sigClean = strtolower(trim($signatureKey));
+        if (strlen($sigClean) !== 128 || !ctype_xdigit($sigClean)) {
+            return false;
+        }
+
+        $kandidatGross = [$grossAmount];
+        if (preg_match('/^\d+$/', $grossAmount)) {
+            $kandidatGross[] = $grossAmount . '.00';
+        } elseif (is_numeric($grossAmount)) {
+            $format2 = number_format((float) $grossAmount, 2, '.', '');
+            if ($format2 !== $grossAmount) {
+                $kandidatGross[] = $format2;
+            }
+        }
+
+        foreach (array_unique($kandidatGross) as $grossKandidat) {
+            $expected = hash('sha512', $orderId . $statusCode . $grossKandidat . $this->serverKey);
+            if (hash_equals($expected, $sigClean)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Memastikan nominal pada notifikasi/respons Midtrans cocok dengan tagihan lokal.
+     */
+    public function nominalCocok(int $nominalLokal, array $notif): bool
+    {
+        if (!isset($notif['gross_amount']) || $notif['gross_amount'] === '') {
+            return true;
+        }
+        if (!is_numeric($notif['gross_amount'])) {
+            return false;
+        }
+        return (int) round((float) $notif['gross_amount']) === $nominalLokal;
+    }
+
+    /**
+     * Mengekstrak instruksi VA / QRIS dari kolom rincian_notifikasi_raw transaksi PPDB.
+     */
+    public function ekstrakInstruksiPpdb(?TransaksiPembayaranPpdb $trx): array
+    {
+        if (!$trx || empty($trx->rincian_notifikasi_raw)) {
+            return [];
+        }
+
+        $raw = is_array($trx->rincian_notifikasi_raw)
+            ? $trx->rincian_notifikasi_raw
+            : json_decode((string) $trx->rincian_notifikasi_raw, true);
+
+        if (!is_array($raw)) {
+            return [];
+        }
+
+        $sumber = isset($raw['charge']) && is_array($raw['charge']) ? $raw['charge'] : $raw;
+        $vaNumber = $sumber['va_number'] ?? ($sumber['permata_va_number'] ?? ($sumber['bill_key'] ?? null));
+        if (!$vaNumber && !empty($sumber['va_numbers'][0]['va_number'])) {
+            $vaNumber = $sumber['va_numbers'][0]['va_number'];
+        }
+
+        $qrUrl = $sumber['qr_url'] ?? null;
+        if (!$qrUrl && !empty($sumber['actions']) && is_array($sumber['actions'])) {
+            foreach ($sumber['actions'] as $act) {
+                if (($act['name'] ?? '') === 'generate-qr-code' && !empty($act['url'])) {
+                    $qrUrl = $act['url'];
+                    break;
+                }
+            }
+        }
+
+        return array_filter([
+            'va_number' => $vaNumber,
+            'biller_code' => $sumber['biller_code'] ?? null,
+            'qr_url' => $qrUrl,
+            'expiry_time' => $sumber['expiry_time'] ?? null,
+        ], fn ($v) => $v !== null && $v !== '');
+    }
+
+    /**
+     * Memproses perubahan status Midtrans untuk transaksi PPDB secara atomik & idempoten.
+     */
+    public function terapkanStatusKeTransaksiPpdb(string $orderId, array $notif): array
+    {
+        return DB::transaction(function () use ($orderId, $notif) {
+            $trx = TransaksiPembayaranPpdb::where('midtrans_order_id', $orderId)
+                ->orWhere('nomor_transaksi', $orderId)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$trx) {
+                return ['ditemukan' => false, 'berhasil' => false];
+            }
+
+            if (!$this->nominalCocok((int) $trx->nominal, $notif)) {
+                Log::warning('Nominal transaksi PPDB tidak cocok dengan notifikasi Midtrans', [
+                    'order_id' => $orderId,
+                    'nominal_lokal' => (int) $trx->nominal,
+                    'gross_amount_midtrans' => $notif['gross_amount'] ?? null,
+                ]);
+                return ['ditemukan' => true, 'berhasil' => false, 'nominal_tidak_cocok' => true];
+            }
+
+            $pendaftar = PendaftaranSiswaBaru::where('nomor_registrasi', $trx->nomor_registrasi)
+                ->lockForUpdate()
+                ->first();
+
+            $transactionStatus = strtolower((string) ($notif['transaction_status'] ?? ''));
+            $fraudStatus = strtolower((string) ($notif['fraud_status'] ?? 'accept'));
+
+            $rawLama = json_decode((string) $trx->rincian_notifikasi_raw, true);
+            if (!is_array($rawLama)) {
+                $rawLama = [];
+            }
+            $chargeAwal = isset($rawLama['charge']) && is_array($rawLama['charge']) ? $rawLama['charge'] : $rawLama;
+            $riwayat = isset($rawLama['riwayat_notifikasi']) && is_array($rawLama['riwayat_notifikasi'])
+                ? $rawLama['riwayat_notifikasi']
+                : [];
+            $riwayat[] = [
+                'waktu' => now()->toDateTimeString(),
+                'transaction_status' => $transactionStatus,
+                'status_code' => $notif['status_code'] ?? null,
+                'payment_type' => $notif['payment_type'] ?? null,
+                'gross_amount' => $notif['gross_amount'] ?? null,
+            ];
+            $trx->rincian_notifikasi_raw = json_encode([
+                'charge' => $chargeAwal,
+                'webhook_terakhir' => [
+                    'transaction_status' => $transactionStatus,
+                    'transaction_id' => $notif['transaction_id'] ?? null,
+                    'payment_type' => $notif['payment_type'] ?? null,
+                    'settlement_time' => $notif['settlement_time'] ?? null,
+                    'gross_amount' => $notif['gross_amount'] ?? null,
+                ],
+                'riwayat_notifikasi' => array_slice($riwayat, -15),
+            ]);
+
+            if (!empty($notif['transaction_id'])) {
+                $trx->midtrans_transaction_id = $notif['transaction_id'];
+            }
+            if (!empty($notif['payment_type'])) {
+                $trx->midtrans_payment_type = $notif['payment_type'];
+            }
+            if ($transactionStatus !== '') {
+                $trx->midtrans_status_transaksi = $transactionStatus;
+            }
+
+            $statusSebelumnya = $trx->status_pembayaran;
+            $statusSahBerhasil = ($transactionStatus === 'settlement')
+                || ($transactionStatus === 'capture' && $fraudStatus === 'accept');
+
+            if ($statusSahBerhasil) {
+                $trx->status_pembayaran = 'Lunas';
+                if (!$trx->dibayar_pada) {
+                    $trx->dibayar_pada = now();
+                }
+                $trx->save();
+
+                if ($pendaftar && $pendaftar->status_pembayaran !== 'Lunas') {
+                    $pendaftar->status_pembayaran = 'Lunas';
+                    $pendaftar->save();
+                }
+
+                if ($statusSebelumnya !== 'Lunas') {
+                    $this->catatNotifikasiAdmin(
+                        'Pembayaran PPDB Berhasil',
+                        "Biaya registrasi PPDB {$trx->nomor_registrasi} lunas via {$trx->metode_pembayaran}",
+                        'pembayaran_ppdb',
+                        $trx->nomor_registrasi,
+                        $trx->nomor_transaksi,
+                        (int) $trx->nominal
+                    );
+                }
+
+                return [
+                    'ditemukan' => true,
+                    'berhasil' => true,
+                    'idempoten' => ($statusSebelumnya === 'Lunas'),
+                    'status_pembayaran' => 'Lunas',
+                    'transaksi' => $trx,
+                ];
+            }
+
+            if ($statusSebelumnya !== 'Lunas') {
+                if ($transactionStatus === 'expire') {
+                    $trx->status_pembayaran = 'Kadaluarsa';
+                    if ($pendaftar && $pendaftar->status_pembayaran !== 'Lunas') {
+                        $pendaftar->status_pembayaran = 'Kadaluarsa';
+                        $pendaftar->save();
+                    }
+                } elseif (in_array($transactionStatus, ['deny', 'failure'], true)) {
+                    $trx->status_pembayaran = 'Gagal';
+                    if ($pendaftar && $pendaftar->status_pembayaran !== 'Lunas') {
+                        $pendaftar->status_pembayaran = 'Gagal';
+                        $pendaftar->save();
+                    }
+                } elseif ($transactionStatus === 'cancel') {
+                    $trx->status_pembayaran = 'Dibatalkan';
+                    if ($pendaftar && $pendaftar->status_pembayaran !== 'Lunas') {
+                        $pendaftar->status_pembayaran = 'Dibatalkan';
+                        $pendaftar->save();
+                    }
+                } elseif ($transactionStatus === 'pending') {
+                    $trx->status_pembayaran = 'Menunggu Pembayaran';
+                }
+            }
+
+            $trx->save();
+
+            return [
+                'ditemukan' => true,
+                'berhasil' => false,
+                'idempoten' => false,
+                'status_pembayaran' => $trx->status_pembayaran,
+                'transaksi' => $trx,
+            ];
+        });
+    }
+
+    /**
+     * Rekonsiliasi transaksi PPDB yang masih pending menggunakan Midtrans Get Status API (/v2/{order_id}/status).
+     */
+    public function rekonsiliasiPpdbJikaPending(PendaftaranSiswaBaru $pendaftar): ?TransaksiPembayaranPpdb
+    {
+        if ($pendaftar->status_pembayaran === 'Lunas') {
+            return TransaksiPembayaranPpdb::where('nomor_registrasi', $pendaftar->nomor_registrasi)
+                ->orderByDesc('id')
+                ->first();
+        }
+
+        $sudahAdaLunas = TransaksiPembayaranPpdb::where('nomor_registrasi', $pendaftar->nomor_registrasi)
+            ->where('status_pembayaran', 'Lunas')
+            ->orderByDesc('id')
+            ->first();
+        if ($sudahAdaLunas) {
+            $pendaftar->status_pembayaran = 'Lunas';
+            $pendaftar->save();
+            return $sudahAdaLunas;
+        }
+
+        $kandidatTrx = TransaksiPembayaranPpdb::where('nomor_registrasi', $pendaftar->nomor_registrasi)
+            ->where('status_pembayaran', 'Menunggu Pembayaran')
+            ->whereNotNull('midtrans_order_id')
+            ->where('midtrans_order_id', '!=', '')
+            ->orderByDesc('id')
+            ->limit(5)
+            ->get();
+
+        foreach ($kandidatTrx as $trx) {
+            $hasilCek = $this->cekStatusTransaksi((string) $trx->midtrans_order_id);
+            if ($hasilCek['sukses'] ?? false) {
+                $hasil = $this->terapkanStatusKeTransaksiPpdb((string) $trx->midtrans_order_id, $hasilCek['data'] ?? []);
+                if ($hasil['berhasil'] ?? false) {
+                    $pendaftar->refresh();
+                    return $hasil['transaksi'];
+                }
+            }
+        }
+
+        return TransaksiPembayaranPpdb::where('nomor_registrasi', $pendaftar->nomor_registrasi)
+            ->orderByDesc('id')
+            ->first();
     }
 
     /**
@@ -218,6 +488,15 @@ class MidtransService
 
             if (!$trx) {
                 return ['ditemukan' => false, 'berhasil' => false];
+            }
+
+            if (!$this->nominalCocok((int) $trx->nominal, $notif)) {
+                Log::warning('Nominal transaksi tagihan tidak cocok dengan notifikasi Midtrans', [
+                    'order_id' => $orderId,
+                    'nominal_lokal' => (int) $trx->nominal,
+                    'gross_amount_midtrans' => $notif['gross_amount'] ?? null,
+                ]);
+                return ['ditemukan' => true, 'berhasil' => false, 'nominal_tidak_cocok' => true];
             }
 
             $transactionStatus = strtolower((string) ($notif['transaction_status'] ?? ''));
@@ -338,6 +617,15 @@ class MidtransService
 
             if (!$trx) {
                 return ['ditemukan' => false, 'berhasil' => false];
+            }
+
+            if (!$this->nominalCocok((int) $trx->nominal, $notif)) {
+                Log::warning('Nominal top-up tabungan tidak cocok dengan notifikasi Midtrans', [
+                    'order_id' => $orderId,
+                    'nominal_lokal' => (int) $trx->nominal,
+                    'gross_amount_midtrans' => $notif['gross_amount'] ?? null,
+                ]);
+                return ['ditemukan' => true, 'berhasil' => false, 'nominal_tidak_cocok' => true];
             }
 
             $transactionStatus = strtolower((string) ($notif['transaction_status'] ?? ''));

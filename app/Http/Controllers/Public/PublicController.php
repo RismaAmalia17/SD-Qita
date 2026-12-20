@@ -260,6 +260,11 @@ class PublicController extends Controller
             return response()->json(['sukses' => false, 'pesan' => 'Nomor registrasi tidak ditemukan.'], 404);
         }
 
+        if ($pendaftar->status_pembayaran !== 'Lunas') {
+            app(MidtransService::class)->rekonsiliasiPpdbJikaPending($pendaftar);
+            $pendaftar->refresh();
+        }
+
         return response()->json([
             'sukses' => true,
             'data' => $this->ringkasDataPendaftarPublik($pendaftar),
@@ -280,9 +285,11 @@ class PublicController extends Controller
             ], 404);
         }
 
-        $trxTerakhir = TransaksiPembayaranPpdb::where('nomor_registrasi', $pendaftar->nomor_registrasi)
-            ->orderByDesc('id')
-            ->first();
+        $midtrans = app(MidtransService::class);
+        $trxTerakhir = $midtrans->rekonsiliasiPpdbJikaPending($pendaftar);
+        $pendaftar->refresh();
+
+        $instruksi = $midtrans->ekstrakInstruksiPpdb($trxTerakhir);
 
         return response()->json([
             'sukses' => true,
@@ -296,6 +303,12 @@ class PublicController extends Controller
                 'status_pendaftaran' => $pendaftar->status_pendaftaran,
                 'nomor_transaksi' => $trxTerakhir?->nomor_transaksi,
                 'metode_pembayaran' => $trxTerakhir?->metode_pembayaran,
+                'midtrans_status_transaksi' => $trxTerakhir?->midtrans_status_transaksi,
+                'va_number' => $instruksi['va_number'] ?? null,
+                'biller_code' => $instruksi['biller_code'] ?? null,
+                'qr_url' => $instruksi['qr_url'] ?? null,
+                'expiry_time' => $instruksi['expiry_time'] ?? null,
+                'dibayar_pada' => $trxTerakhir?->dibayar_pada,
             ],
         ]);
     }
@@ -314,6 +327,11 @@ class PublicController extends Controller
                 'sukses' => false,
                 'pesan' => 'Data pendaftaran dengan nomor registrasi tersebut tidak ditemukan.',
             ], 404);
+        }
+
+        if ($pendaftar->status_pembayaran !== 'Lunas') {
+            app(MidtransService::class)->rekonsiliasiPpdbJikaPending($pendaftar);
+            $pendaftar->refresh();
         }
 
         $trxLunas = TransaksiPembayaranPpdb::where('nomor_registrasi', $pendaftar->nomor_registrasi)
@@ -365,6 +383,11 @@ class PublicController extends Controller
                 'sukses' => false,
                 'pesan' => 'Data pendaftaran tidak ditemukan.',
             ], 404);
+        }
+
+        if ($pendaftar->status_pembayaran !== 'Lunas') {
+            app(MidtransService::class)->rekonsiliasiPpdbJikaPending($pendaftar);
+            $pendaftar->refresh();
         }
 
         if ($pendaftar->status_pembayaran === 'Lunas') {
@@ -501,16 +524,16 @@ class PublicController extends Controller
     }
 
     /**
-     * Webhook Midtrans dengan Validasi Signature Key & Idempotensi (menggunakan MidtransService)
+     * Webhook Midtrans dengan Validasi Signature Key, Nominal & Idempotensi (PPDB, Tagihan, Top-Up Tabungan)
      */
     public function tanganiWebhookMidtrans(Request $request)
     {
         try {
             $notif = $request->all();
-            $orderId = $notif['order_id'] ?? '';
-            $statusCode = $notif['status_code'] ?? '';
-            $grossAmount = $notif['gross_amount'] ?? '';
-            $signatureKey = $notif['signature_key'] ?? '';
+            $orderId = trim((string) ($notif['order_id'] ?? ''));
+            $statusCode = (string) ($notif['status_code'] ?? '');
+            $grossAmount = (string) ($notif['gross_amount'] ?? '');
+            $signatureKey = trim((string) ($notif['signature_key'] ?? ''));
 
             if ($orderId === '' || $signatureKey === '') {
                 return response()->json(['sukses' => false, 'pesan' => 'Data webhook tidak lengkap.'], 400);
@@ -518,45 +541,33 @@ class PublicController extends Controller
 
             $midtrans = app(MidtransService::class);
 
-            // Verifikasi signature menggunakan MidtransService
+            // Verifikasi signature SHA-512 Midtrans
             if (!$midtrans->verifikasiSignature($orderId, $statusCode, $grossAmount, $signatureKey)) {
+                Log::warning('Midtrans webhook ditolak: signature_key tidak cocok', [
+                    'order_id' => $orderId,
+                    'status_code' => $statusCode,
+                    'gross_amount' => $grossAmount,
+                    'transaction_status' => $notif['transaction_status'] ?? null,
+                ]);
                 return response()->json(['sukses' => false, 'pesan' => 'Signature Key tidak valid.'], 403);
             }
 
-            return DB::transaction(function () use ($midtrans, $orderId, $notif) {
-                // 1. Proses tagihan siswa (idempoten via MidtransService)
-                $hasilTagihan = $midtrans->terapkanStatusKeTransaksiTagihan($orderId, $notif);
+            $hasilTagihan = $midtrans->terapkanStatusKeTransaksiTagihan($orderId, $notif);
+            $hasilTopup = $midtrans->terapkanStatusKeTransaksiTopup($orderId, $notif);
+            $hasilPpdb = $midtrans->terapkanStatusKeTransaksiPpdb($orderId, $notif);
 
-                // 2. Proses top-up tabungan siswa (idempoten via MidtransService)
-                $hasilTopup = $midtrans->terapkanStatusKeTransaksiTopup($orderId, $notif);
+            if (
+                ($hasilTagihan['nominal_tidak_cocok'] ?? false) ||
+                ($hasilTopup['nominal_tidak_cocok'] ?? false) ||
+                ($hasilPpdb['nominal_tidak_cocok'] ?? false)
+            ) {
+                return response()->json(['sukses' => false, 'pesan' => 'Nominal transaksi tidak sesuai dengan tagihan.'], 422);
+            }
 
-                // 3. Proses pembayaran PPDB (tetap dipertahankan)
-                $trxPpdb = TransaksiPembayaranPpdb::where('midtrans_order_id', $orderId)->first();
-                if ($trxPpdb) {
-                    $transactionStatus = strtolower((string) ($notif['transaction_status'] ?? ''));
-                    $fraudStatus = strtolower((string) ($notif['fraud_status'] ?? 'accept'));
-                    $statusBerhasil = ($transactionStatus === 'settlement')
-                        || ($transactionStatus === 'capture' && $fraudStatus === 'accept');
-
-                    if ($statusBerhasil) {
-                        $trxPpdb->status_pembayaran = 'Berhasil';
-                        $trxPpdb->dibayar_pada = now();
-                        $trxPpdb->save();
-
-                        PendaftaranSiswaBaru::where('nomor_registrasi', $trxPpdb->nomor_registrasi)
-                            ->update(['status_pembayaran' => 'Lunas']);
-                    } elseif (in_array($transactionStatus, ['cancel', 'deny', 'expire'])) {
-                        if ($trxPpdb->status_pembayaran !== 'Berhasil') {
-                            $trxPpdb->status_pembayaran = 'Gagal';
-                            $trxPpdb->save();
-                        }
-                    }
-                }
-
-                return response()->json(['sukses' => true, 'pesan' => 'Webhook Midtrans berhasil diproses.']);
-            });
+            return response()->json(['sukses' => true, 'pesan' => 'Webhook Midtrans berhasil diproses.']);
         } catch (\Throwable $e) {
-            return response()->json(['sukses' => false, 'pesan' => 'Kendala webhook: ' . $e->getMessage()], 500);
+            Log::error('Kesalahan memproses webhook Midtrans', ['exception' => get_class($e)]);
+            return response()->json(['sukses' => false, 'pesan' => 'Kendala memproses notifikasi pembayaran.'], 500);
         }
     }
 }

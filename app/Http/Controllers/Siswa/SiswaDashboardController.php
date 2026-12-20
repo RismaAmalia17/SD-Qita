@@ -341,6 +341,23 @@ class SiswaDashboardController extends Controller
             $siswa = DataSiswaAktif::where('nomor_registrasi', $nomorRegistrasi)->first();
             $defaultTa = $siswa->tahun_ajaran ?? '2026/2027';
 
+            // Rekonsiliasi otomatis transaksi tagihan Midtrans yang masih Menunggu Pembayaran
+            $pendingTagihan = TransaksiPembayaranTagihan::where('nomor_registrasi', $nomorRegistrasi)
+                ->where('status_transaksi', 'Menunggu Pembayaran')
+                ->whereNotNull('midtrans_order_id')
+                ->orderByDesc('id')
+                ->limit(3)
+                ->get();
+            if ($pendingTagihan->isNotEmpty()) {
+                $midtrans = app(MidtransService::class);
+                foreach ($pendingTagihan as $pt) {
+                    $cek = $midtrans->cekStatusTransaksi((string) $pt->midtrans_order_id);
+                    if ($cek['sukses'] ?? false) {
+                        $midtrans->terapkanStatusKeTransaksiTagihan((string) $pt->midtrans_order_id, $cek['data'] ?? []);
+                    }
+                }
+            }
+
             $semuaTagihan = TagihanSiswa::where('nomor_registrasi', $nomorRegistrasi)
                 ->orderByRaw('COALESCE(tanggal_penerbitan, DATE(dibuat_pada)) DESC')
                 ->orderBy('id', 'desc')
@@ -433,6 +450,23 @@ class SiswaDashboardController extends Controller
 
             $siswa = DataSiswaAktif::where('nomor_registrasi', $nomorRegistrasi)->first();
             $defaultTa = $siswa->tahun_ajaran ?? '2026/2027';
+
+            // Rekonsiliasi otomatis transaksi tagihan Midtrans yang masih Menunggu Pembayaran
+            $pendingTagihan = TransaksiPembayaranTagihan::where('nomor_registrasi', $nomorRegistrasi)
+                ->where('status_transaksi', 'Menunggu Pembayaran')
+                ->whereNotNull('midtrans_order_id')
+                ->orderByDesc('id')
+                ->limit(3)
+                ->get();
+            if ($pendingTagihan->isNotEmpty()) {
+                $midtrans = app(MidtransService::class);
+                foreach ($pendingTagihan as $pt) {
+                    $cek = $midtrans->cekStatusTransaksi((string) $pt->midtrans_order_id);
+                    if ($cek['sukses'] ?? false) {
+                        $midtrans->terapkanStatusKeTransaksiTagihan((string) $pt->midtrans_order_id, $cek['data'] ?? []);
+                    }
+                }
+            }
 
             $semuaTagihan = TagihanSiswa::where('nomor_registrasi', $nomorRegistrasi)
                 ->orderByRaw('COALESCE(tanggal_penerbitan, DATE(dibuat_pada)) DESC')
@@ -556,6 +590,23 @@ class SiswaDashboardController extends Controller
             [$diizinkan] = $this->pastikanAksesSiswaSah($request, $nomorRegistrasi);
             if (!$diizinkan) {
                 return response()->json(['sukses' => false, 'pesan' => 'Akses ditolak.'], 403);
+            }
+
+            // Rekonsiliasi otomatis top-up tabungan Midtrans yang masih Menunggu Pembayaran
+            $pendingTopup = TransaksiTabunganSiswa::where('nomor_registrasi', $nomorRegistrasi)
+                ->where('status', 'Menunggu Pembayaran')
+                ->whereNotNull('midtrans_order_id')
+                ->orderByDesc('id')
+                ->limit(3)
+                ->get();
+            if ($pendingTopup->isNotEmpty()) {
+                $midtrans = app(MidtransService::class);
+                foreach ($pendingTopup as $pt) {
+                    $cek = $midtrans->cekStatusTransaksi((string) $pt->midtrans_order_id);
+                    if ($cek['sukses'] ?? false) {
+                        $midtrans->terapkanStatusKeTransaksiTopup((string) $pt->midtrans_order_id, $cek['data'] ?? []);
+                    }
+                }
             }
 
             $tabungan = TabunganSiswa::firstOrCreate(
@@ -931,6 +982,11 @@ class SiswaDashboardController extends Controller
             $trx = TransaksiPembayaranTagihan::where('nomor_transaksi', $noTrx)->first();
             if (!$trx) {
                 return response()->json(['sukses' => false, 'pesan' => 'Transaksi tidak ditemukan.'], 404);
+            }
+
+            [$diizinkan] = $this->pastikanAksesSiswaSah($request, (string) $trx->nomor_registrasi);
+            if (!$diizinkan) {
+                return response()->json(['sukses' => false, 'pesan' => 'Akses ditolak.'], 403);
             }
 
             // Jika transaksi sudah selesai (Berhasil/Gagal/Kedaluwarsa), langsung kembalikan tanpa query Midtrans
