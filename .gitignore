@@ -45,3 +45,4 @@ cypress/videos_railway/
 cypress/downloads/
 cypress/screenshots_railway/
 cypress/reports/railway_cypress_results.jsonl
+postman/local/
