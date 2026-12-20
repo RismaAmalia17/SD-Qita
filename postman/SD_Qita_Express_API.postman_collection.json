@@ -12,6 +12,18 @@
           "name": "GET /api/health — Status Express Gateway & Koneksi Internal Laravel",
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "['admin_token','siswa_token','dummy_ppdb_id','dummy_ppdb_no_reg','dummy_wawancara_id','dummy_siswa_id','dummy_siswa_no_reg','dummy_admin_id','dummy_tagihan_id','dummy_pengeluaran_id','kat_pengeluaran_id','orig_nama_sekolah','orig_siswa_wa'].forEach((k) => {",
+                  "  pm.environment.unset(k);",
+                  "  pm.collectionVariables.unset(k);",
+                  "});"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -73,18 +85,37 @@
           "name": "POST /api/login — Positive: Login Admin Valid",
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.unset('admin_token');",
+                  "pm.collectionVariables.unset('admin_token');",
+                  "const u = String(pm.variables.get('admin_username') || '').trim();",
+                  "const p = String(pm.variables.get('admin_password') || '').trim();",
+                  "if (!u || !p || u.startsWith('{{') || p.startsWith('{{')) {",
+                  "  console.error('Variabel environment admin_username / admin_password belum diisi di SD Qita Railway Environment.');",
+                  "}"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('HTTP 200 Login Admin berhasil', () => pm.response.to.have.status(200));",
-                  "const j = pm.response.json();",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "if (pm.response.code === 200 && j.sukses === true && j.token) {",
+                  "  pm.environment.set('admin_token', j.token);",
+                  "} else {",
+                  "  pm.environment.unset('admin_token');",
+                  "}",
                   "pm.test('JWT valid & peran admin tersimpan', () => {",
                   "  pm.expect(j.sukses).to.eql(true);",
                   "  pm.expect(j.peran).to.eql('admin');",
                   "  pm.expect(j.redirect).to.eql('/admin/dashboard');",
-                  "  pm.expect(j.token.split('.').length).to.eql(3);",
-                  "  pm.environment.set('admin_token', j.token);",
+                  "  pm.expect(String(j.token || '').split('.').length).to.eql(3);",
                   "});"
                 ]
               }
@@ -113,20 +144,47 @@
           "name": "POST /api/login-siswa — Positive: Login Siswa / Wali Valid",
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.unset('siswa_token');",
+                  "pm.collectionVariables.unset('siswa_token');",
+                  "const u = String(pm.variables.get('siswa_username') || '').trim();",
+                  "const p = String(pm.variables.get('siswa_password') || '').trim();",
+                  "if (!u || !p || u.startsWith('{{') || p.startsWith('{{')) {",
+                  "  console.error('Variabel environment siswa_username / siswa_password belum diisi di SD Qita Railway Environment.');",
+                  "}"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('HTTP 200 Login Siswa berhasil', () => pm.response.to.have.status(200));",
-                  "const j = pm.response.json();",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "if (pm.response.code === 200 && j.sukses === true && j.token) {",
+                  "  pm.environment.set('siswa_token', j.token);",
+                  "  pm.environment.set('siswa_no_reg', j.pengguna.nomor_registrasi);",
+                  "} else {",
+                  "  pm.environment.unset('siswa_token');",
+                  "}",
                   "pm.test('JWT valid & peran siswa tersimpan', () => {",
                   "  pm.expect(j.sukses).to.eql(true);",
                   "  pm.expect(j.peran).to.eql('siswa');",
                   "  pm.expect(j.redirect).to.eql('/siswa/dashboard');",
-                  "  pm.expect(j.token.split('.').length).to.eql(3);",
-                  "  pm.environment.set('siswa_token', j.token);",
-                  "  pm.environment.set('siswa_no_reg', j.pengguna.nomor_registrasi);",
-                  "});"
+                  "  pm.expect(String(j.token || '').split('.').length).to.eql(3);",
+                  "});",
+                  "if (!pm.environment.get('admin_token') || !pm.environment.get('siswa_token')) {",
+                  "  console.error('Login Admin atau Siswa gagal: menghentikan eksekusi runner agar tidak menggunakan token lama atau meninggalkan data dummy.');",
+                  "  if (pm.execution && typeof pm.execution.setNextRequest === 'function') {",
+                  "    pm.execution.setNextRequest(null);",
+                  "  } else if (typeof postman !== 'undefined' && typeof postman.setNextRequest === 'function') {",
+                  "    postman.setNextRequest(null);",
+                  "  }",
+                  "}"
                 ]
               }
             }
