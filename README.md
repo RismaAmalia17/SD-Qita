@@ -144,7 +144,7 @@ Pastikan MySQL serta ketiga server (`npm run dev`) sudah berjalan, lalu jalankan
 
 Arsitektur produksi di Railway mempertahankan seluruh komponen:
 1. **Service 1 (`sdqita-web-express`) — React Build + Express.js API Gateway**
-   - Config-as-code: `railway.toml` (`Dockerfile`, `healthcheckPath = "/api/health"`).
+   - Konfigurasi referensi: `railway.express.toml` (`Dockerfile`, `healthcheckPath = "/api/health"`).
    - Aktifkan **Generate Domain** agar mendapatkan URL HTTPS publik.
    - Environment Variables Service 1:
      - `NODE_ENV=production`
