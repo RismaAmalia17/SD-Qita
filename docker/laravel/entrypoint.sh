@@ -11,7 +11,12 @@ export DB_DATABASE="${DB_DATABASE:-${MYSQLDATABASE:-sd_qita_db}}"
 export DB_USERNAME="${DB_USERNAME:-${MYSQLUSER:-root}}"
 export DB_PASSWORD="${DB_PASSWORD:-${MYSQLPASSWORD:-}}"
 
+# Pastikan hanya MPM Prefork yang aktif untuk mod_php Apache
+rm -f /etc/apache2/mods-enabled/mpm_event.* /etc/apache2/mods-enabled/mpm_worker.* || true
+
 # Konfigurasi Apache VirtualHost & Listen port dinamis (mendukung IPv4 & IPv6 Railway Private Networking)
+echo "ServerName localhost" > /etc/apache2/conf-available/servername.conf
+a2enconf servername >/dev/null 2>&1 || true
 echo "Listen ${PORT_TARGET}" > /etc/apache2/ports.conf
 cat <<EOF > /etc/apache2/sites-available/000-default.conf
 <VirtualHost *:${PORT_TARGET}>
