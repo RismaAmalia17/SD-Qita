@@ -1,0 +1,55 @@
+<svg width="800" height="600" viewBox="0 0 800 600" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#14532D"/>
+      <stop offset="60%" stop-color="#166534"/>
+      <stop offset="100%" stop-color="#0F3F22"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="40%" r="50%">
+      <stop offset="0%" stop-color="#22C55E" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="#14532D" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="gridPattern" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <!-- Latar Belakang Gradasi Forest Green -->
+  <rect width="800" height="600" rx="28" fill="url(#bgGrad)"/>
+  <rect width="800" height="600" rx="28" fill="url(#glow)"/>
+  <rect width="800" height="600" rx="28" fill="url(#gridPattern)"/>
+
+  <!-- Bingkai Dalam Halus -->
+  <rect x="24" y="24" width="752" height="552" rx="20" stroke="#86EFAC" stroke-opacity="0.25" stroke-width="2" stroke-dasharray="8 8"/>
+
+  <!-- Ikon Bangunan & Pendidikan Pusat -->
+  <g transform="translate(400, 240)">
+    <!-- Lingkaran Luar -->
+    <circle cx="0" cy="0" r="80" fill="#DCFCE7" fill-opacity="0.12" stroke="#86EFAC" stroke-width="2" stroke-opacity="0.4"/>
+    <circle cx="0" cy="0" r="64" fill="#14532D" stroke="#22C55E" stroke-width="2.5"/>
+
+    <!-- Simbol Gedung Sekolah & Buku -->
+    <path d="M-32 18 L0 -14 L32 18 Z" fill="#22C55E" fill-opacity="0.3" stroke="#86EFAC" stroke-width="2"/>
+    <path d="M-22 18 L-22 30 L22 30 L22 18" fill="none" stroke="#86EFAC" stroke-width="2"/>
+    <path d="M-6 30 L-6 20 L6 20 L6 30" fill="#86EFAC"/>
+    <!-- Buku Terbuka di Puncak -->
+    <path d="M-16 -8 C-8 -14 0 -10 0 -10 C0 -10 8 -14 16 -8 L16 4 C8 -2 0 2 0 2 C0 2 -8 -2 -16 4 Z" fill="#FFFFFF"/>
+  </g>
+
+  <!-- Teks Identitas Resmi Placeholder -->
+  <text x="400" y="375" text-anchor="middle" font-family="'Plus Jakarta Sans', system-ui, sans-serif" font-size="24" font-weight="800" fill="#FFFFFF" letter-spacing="-0.5">
+    SD QARYAH THAYYIBAH PURWOKERTO
+  </text>
+  <text x="400" y="410" text-anchor="middle" font-family="'Plus Jakarta Sans', system-ui, sans-serif" font-size="16" font-weight="600" fill="#86EFAC" letter-spacing="0.2">
+    Area Foto Resmi Dokumentasi &amp; Lingkungan Sekolah
+  </text>
+  
+  <!-- Lencana Keterangan Bawah -->
+  <g transform="translate(400, 465)">
+    <rect x="-180" y="-18" width="360" height="36" rx="18" fill="#FFFFFF" fill-opacity="0.12" stroke="#86EFAC" stroke-opacity="0.3" stroke-width="1.5"/>
+    <text x="0" y="6" text-anchor="middle" font-family="'Plus Jakarta Sans', system-ui, sans-serif" font-size="13" font-weight="600" fill="#DCFCE7">
+      Menunggu Penyerahan Foto Dokumentasi Resmi SD Qita
+    </text>
+  </g>
+</svg>
+

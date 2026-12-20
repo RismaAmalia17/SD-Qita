@@ -1,0 +1,40 @@
+# Dependensi Node & PHP (jangan unggah ke GitHub)
+node_modules/
+vendor/
+
+# Hasil kompilasi/build
+dist/
+build/
+public/hot
+
+# Variabel lingkungan & kredensial sensitif
+.env
+.env.local
+.env.production
+cypress.env.json
+storage/*.key
+
+# Database & dump ekspor lokal
+database/*.sqlite
+database/exports/
+*.sql
+
+# Log & cache runtime Laravel
+storage/logs/*.log
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+bootstrap/cache/*.php
+!bootstrap/cache/.gitignore
+
+# Artefak video uji & cache sistem
+cypress/videos/
+.phpunit.result.cache
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+
+# Kunci sementara Microsoft Office
+~$*

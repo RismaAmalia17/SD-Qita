@@ -1,0 +1,11 @@
+# Konfigurasi Service 2 Railway: Internal PHP 8.3 / Laravel 12 Service
+# Pada Service 2 di Railway, arahkan "Config-as-code Path" ke: railway.laravel.toml
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile.laravel"
+
+[deploy]
+healthcheckPath = "/up"
+healthcheckTimeout = 60
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 5

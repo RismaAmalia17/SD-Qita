@@ -1,0 +1,2248 @@
+/* ==============================================================================
+   SD QITA — PORTAL PENGGUNA (ORANG TUA / WALI SISWA)
+   Konsep: Minimalist Modern (Linear & Stripe Dashboard style)
+   Palet Warna:
+     - Primary Green:  #16834A (Hover: #126B3C)
+     - Background:     #F7F9F8
+     - Surface:        #FFFFFF
+     - Text Utama:     #202B25
+     - Secondary Text: #718078
+     - Border / Line:  #E6EBE8
+   ============================================================================== */
+
+:root {
+  --sd-primary: #16834A;
+  --sd-primary-hover: #126B3C;
+  --sd-primary-subtle: #F0FDF4;
+  --sd-bg: #F7F9F8;
+  --sd-surface: #FFFFFF;
+  --sd-text: #202B25;
+  --sd-text-muted: #718078;
+  --sd-border: #E6EBE8;
+  --sd-border-subtle: #F0F4F2;
+  --sd-font: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* CONTAINER UTAMA */
+.sd-portal-container {
+  display: flex;
+  min-height: 100vh;
+  width: 100%;
+  background-color: var(--sd-bg);
+  color: var(--sd-text);
+  font-family: var(--sd-font);
+  box-sizing: border-box;
+}
+
+/* ==============================================================================
+   SIDEBAR (RAMPING, MINIMALIS, 240px)
+   ============================================================================== */
+.sd-portal-sidebar {
+  width: 240px;
+  flex-shrink: 0;
+  background: #ECFDF5;
+  border-right: 1px solid #BBF7D0;
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  z-index: 40;
+  box-sizing: border-box;
+  color: #14532D;
+}
+
+.sd-portal-brand {
+  padding: 18px 20px;
+  border-bottom: 1px solid #BBF7D0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sd-portal-brand-logo {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: #FFFFFF;
+  border: 1px solid #BBF7D0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sd-portal-brand-logo img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+
+.sd-portal-brand-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.sd-portal-brand-name {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: #166534;
+  line-height: 1.2;
+}
+
+.sd-portal-brand-role {
+  font-size: 0.72rem;
+  color: #15803D;
+  font-weight: 500;
+}
+
+.sd-portal-nav {
+  flex: 1;
+  padding: 14px 10px;
+  overflow-y: auto;
+}
+
+.sd-portal-nav-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sd-portal-nav-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: #166534;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  text-align: left;
+}
+
+.sd-portal-nav-item:hover {
+  background: #D1FAE5;
+  color: #064E3B;
+}
+
+.sd-portal-nav-item.aktif {
+  background: #16834A;
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+.sd-portal-nav-badge {
+  margin-left: auto;
+  background: #DC2626;
+  color: #FFFFFF;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 9999px;
+}
+
+.sd-portal-sidebar-footer {
+  padding: 14px 16px;
+  border-top: 1px solid #BBF7D0;
+}
+
+.sd-portal-logout-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #FFFFFF;
+  border: 1px solid #BBF7D0;
+  border-radius: 8px;
+  color: #DC2626;
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.sd-portal-logout-btn:hover {
+  background: #FEF2F2;
+  border-color: #FECACA;
+  color: #B91C1C;
+}
+
+/* ==============================================================================
+   MAIN AREA & TOPBAR
+   ============================================================================== */
+.sd-portal-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--sd-bg);
+}
+
+.sd-portal-topbar {
+  height: 56px;
+  background: var(--sd-surface);
+  border-bottom: 1px solid var(--sd-border);
+  padding: 0 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  box-sizing: border-box;
+}
+
+.sd-portal-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sd-portal-mobile-toggle {
+  display: none;
+  background: transparent;
+  border: none;
+  color: var(--sd-text);
+  padding: 4px;
+  cursor: pointer;
+}
+
+.sd-portal-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: var(--sd-text-muted);
+}
+
+.sd-portal-breadcrumb .root {
+  color: var(--sd-text-muted);
+}
+
+.sd-portal-breadcrumb .separator {
+  color: #CBD5E1;
+  font-size: 0.75rem;
+}
+
+.sd-portal-breadcrumb .current {
+  color: var(--sd-text);
+  font-weight: 600;
+}
+
+.sd-portal-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.sd-portal-ta-badge {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--sd-text-muted);
+  background: var(--sd-bg);
+  border: 1px solid var(--sd-border);
+  border-radius: 6px;
+  padding: 4px 10px;
+}
+
+.sd-portal-child-select {
+  background: var(--sd-primary-subtle);
+  border: 1px solid #BBF7D0;
+  color: var(--sd-primary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 6px;
+  outline: none;
+  cursor: pointer;
+}
+
+.sd-portal-refresh-btn {
+  background: var(--sd-surface);
+  border: 1px solid var(--sd-border);
+  padding: 6px 8px;
+  border-radius: 6px;
+  color: var(--sd-text-muted);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.sd-portal-refresh-btn:hover {
+  background: var(--sd-bg);
+  color: var(--sd-text);
+}
+
+.sd-portal-user-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sd-portal-user-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--sd-primary-subtle);
+  color: var(--sd-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.sd-portal-user-name {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--sd-text);
+}
+
+/* ==============================================================================
+   CONTENT BODY
+   ============================================================================== */
+.sd-portal-content {
+  flex: 1;
+  padding: 28px 32px 56px;
+  max-width: 1240px;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 auto;
+}
+
+/* NOTIFICATION BANNER */
+.sd-portal-alert {
+  padding: 10px 14px;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.sd-portal-alert.sukses {
+  background: #F0FDF4;
+  border: 1px solid #DCFCE7;
+  color: #166534;
+}
+
+.sd-portal-alert.error {
+  background: #FEF2F2;
+  border: 1px solid #FEE2E2;
+  color: #DC2626;
+}
+
+/* LOADING STATE */
+.sd-portal-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 60px 0;
+  color: var(--sd-text-muted);
+  font-size: 0.86rem;
+}
+
+.sd-portal-loading .spinner {
+  animation: sdSpin 1s linear infinite;
+  color: var(--sd-primary);
+}
+
+@keyframes sdSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* ==============================================================================
+   TAB 1: DASHBOARD PENGGUNA
+   ============================================================================== */
+
+/* SECTION A: IDENTITAS SISWA */
+.sd-identity-card {
+  background: var(--sd-surface);
+  border: 1px solid var(--sd-border);
+  border-radius: 8px;
+  padding: 18px 22px;
+  margin-bottom: 22px;
+}
+
+.sd-identity-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--sd-border-subtle);
+}
+
+.sd-identity-greeting {
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: var(--sd-text);
+  margin: 0;
+}
+
+.sd-identity-status-pill {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--sd-primary);
+  background: var(--sd-primary-subtle);
+  border: 1px solid #DCFCE7;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.sd-identity-status-pill .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--sd-primary);
+}
+
+.sd-identity-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+.sd-identity-meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.sd-identity-meta-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--sd-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.sd-identity-meta-value {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--sd-text);
+}
+
+/* SECTION B: STATISTIK RINGKASAN KEUANGAN */
+.sd-metrics-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.sd-metric-card {
+  background: var(--sd-surface);
+  border: 1px solid var(--sd-border);
+  border-radius: 8px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: border-color 0.15s ease;
+}
+
+.sd-metric-card:hover {
+  border-color: #CBD5E1;
+}
+
+.sd-metric-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--sd-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.sd-metric-value {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--sd-text);
+  line-height: 1.2;
+  margin: 2px 0;
+}
+
+.sd-metric-value.primary {
+  color: var(--sd-primary);
+}
+
+.sd-metric-footer {
+  font-size: 0.74rem;
+  color: var(--sd-text-muted);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 2px;
+}
+
+.sd-metric-action-btn {
+  background: transparent;
+  border: none;
+  color: var(--sd-primary);
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+/* SECTION C & D: TWO-COLUMN MAIN SECTION */
+.sd-dashboard-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+/* SURFACE CARDS (CLEAN MINIMALIST PANEL) */
+.sd-panel {
+  background: var(--sd-surface);
+  border: 1px solid var(--sd-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.sd-panel-header {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--sd-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.sd-panel-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sd-panel-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--sd-text);
+  margin: 0;
+}
+
+.sd-panel-count-badge {
+  background: #FEF2F2;
+  color: #DC2626;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  border: 1px solid #FEE2E2;
+}
+
+.sd-panel-link-btn {
+  background: transparent;
+  border: none;
+  color: var(--sd-primary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sd-panel-link-btn:hover {
+  text-decoration: underline;
+}
+
+/* PANEL LIST ITEMS */
+.sd-panel-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.sd-panel-list-item {
+  padding: 13px 18px;
+  border-bottom: 1px solid var(--sd-border-subtle);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  transition: background 0.15s ease;
+}
+
+.sd-panel-list-item:last-child {
+  border-bottom: none;
+}
+
+.sd-panel-list-item:hover {
+  background: var(--sd-bg);
+}
+
+.sd-item-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.sd-item-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sd-item-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--sd-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sd-item-meta {
+  font-size: 0.72rem;
+  color: var(--sd-text-muted);
+}
+
+.sd-item-action-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.sd-item-amount {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--sd-text);
+  text-align: right;
+}
+
+.sd-btn-pay {
+  background: var(--sd-primary);
+  color: #FFFFFF;
+  border: none;
+  border-radius: 6px;
+  padding: 5px 12px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.sd-btn-pay:hover {
+  background: var(--sd-primary-hover);
+}
+
+.sd-btn-receipt {
+  background: transparent;
+  border: 1px solid var(--sd-border);
+  color: var(--sd-text);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 0.74rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.sd-btn-receipt:hover {
+  background: var(--sd-surface);
+  border-color: #CBD5E1;
+}
+
+/* STATUS BADGES (MINIMALIST LOW-SATURATION) */
+.sd-badge-status {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.sd-badge-status.lunas {
+  background: #F0FDF4;
+  color: #166534;
+  border: 1px solid #DCFCE7;
+}
+
+.sd-badge-status.cicilan {
+  background: #EFF6FF;
+  color: #1E40AF;
+  border: 1px solid #DBEAFE;
+}
+
+.sd-badge-status.belum-lunas {
+  background: #FFFBEB;
+  color: #B45309;
+  border: 1px solid #FEF3C7;
+}
+
+/* EMPTY STATE */
+.sd-empty-state {
+  padding: 36px 20px;
+  text-align: center;
+  color: var(--sd-text-muted);
+  font-size: 0.82rem;
+}
+
+/* ==============================================================================
+   PAGES (TAGIHAN, RIWAYAT, LAPORAN, TABUNGAN, PROFIL)
+   ============================================================================== */
+.sd-page-header {
+  margin-bottom: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.sd-page-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--sd-text);
+  margin: 0 0 4px;
+}
+
+.sd-page-desc {
+  font-size: 0.8rem;
+  color: var(--sd-text-muted);
+  margin: 0;
+}
+
+.sd-page-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* FILTER BAR */
+.sd-filter-bar {
+  background: var(--sd-surface);
+  border: 1px solid var(--sd-border);
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.sd-filter-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--sd-bg);
+  border: 1px solid var(--sd-border);
+  border-radius: 6px;
+  padding: 6px 10px;
+  flex: 1;
+  min-width: 200px;
+}
+
+.sd-filter-search input {
+  border: none;
+  background: transparent;
+  font-size: 0.82rem;
+  color: var(--sd-text);
+  outline: none;
+  width: 100%;
+}
+
+.sd-filter-select {
+  background: var(--sd-bg);
+  border: 1px solid var(--sd-border);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 0.8rem;
+  color: var(--sd-text);
+  outline: none;
+  cursor: pointer;
+}
+
+/* DATA TABLE */
+.sd-table-wrap {
+  background: var(--sd-surface);
+  border: 1px solid var(--sd-border);
+  border-radius: 8px;
+  overflow-x: auto;
+}
+
+.sd-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  text-align: left;
+}
+
+.sd-table thead th {
+  background: var(--sd-bg);
+  color: var(--sd-text-muted);
+  font-weight: 600;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--sd-border);
+  white-space: nowrap;
+}
+
+.sd-table tbody td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--sd-border-subtle);
+  color: var(--sd-text);
+  vertical-align: middle;
+}
+
+.sd-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.sd-table tbody tr:hover td {
+  background: #FAFBFA;
+}
+
+.sd-code-pill {
+  font-family: monospace;
+  font-size: 0.76rem;
+  background: var(--sd-bg);
+  border: 1px solid var(--sd-border);
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: var(--sd-text-muted);
+}
+
+/* TABEL TABUNGAN & SALDO DISPLAY */
+.sd-savings-hero {
+  background: var(--sd-surface);
+  border: 1px solid var(--sd-border);
+  border-radius: 8px;
+  padding: 24px;
+  margin-bottom: 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.sd-savings-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--sd-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.sd-savings-amount {
+  font-size: 1.85rem;
+  font-weight: 800;
+  color: var(--sd-primary);
+  line-height: 1.1;
+  margin: 0;
+}
+
+.sd-savings-sub {
+  font-size: 0.78rem;
+  color: var(--sd-text-muted);
+  margin-top: 4px;
+}
+
+.sd-btn-primary {
+  background: var(--sd-primary);
+  color: #FFFFFF;
+  border: none;
+  border-radius: 6px;
+  padding: 8px 16px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background 0.15s ease;
+}
+
+.sd-btn-primary:hover {
+  background: var(--sd-primary-hover);
+}
+
+.sd-btn-secondary {
+  background: var(--sd-surface);
+  color: var(--sd-text);
+  border: 1px solid var(--sd-border);
+  border-radius: 6px;
+  padding: 8px 14px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.sd-btn-secondary:hover {
+  background: var(--sd-bg);
+  border-color: #CBD5E1;
+}
+
+/* LAPORAN: GRAFIK & KATEGORI */
+.sd-report-chart-card {
+  background: var(--sd-surface);
+  border: 1px solid var(--sd-border);
+  border-radius: 8px;
+  padding: 20px 22px;
+  margin-bottom: 22px;
+}
+
+.sd-chart-title {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--sd-text);
+  margin: 0 0 16px;
+}
+
+.sd-chart-bars-wrap {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  height: 160px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--sd-border);
+}
+
+.sd-chart-col {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+}
+
+.sd-chart-bar-slot {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 3px;
+}
+
+.sd-chart-bar-bill {
+  width: 8px;
+  background: #E6EBE8;
+  border-radius: 3px 3px 0 0;
+  transition: height 0.3s ease;
+}
+
+.sd-chart-bar-paid {
+  width: 8px;
+  background: var(--sd-primary);
+  border-radius: 3px 3px 0 0;
+  transition: height 0.3s ease;
+}
+
+.sd-chart-col-label {
+  font-size: 0.7rem;
+  color: var(--sd-text-muted);
+}
+
+.sd-categories-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.sd-category-card {
+  background: var(--sd-surface);
+  border: 1px solid var(--sd-border);
+  border-radius: 8px;
+  padding: 14px 16px;
+}
+
+.sd-category-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.8rem;
+  margin-bottom: 8px;
+}
+
+.sd-progress-track {
+  width: 100%;
+  height: 6px;
+  background: var(--sd-bg);
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.sd-progress-fill {
+  height: 100%;
+  background: var(--sd-primary);
+  border-radius: 9999px;
+  transition: width 0.3s ease;
+}
+
+/* PROFIL ORANG TUA FORM */
+.sd-profile-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 22px;
+  align-items: start;
+}
+
+.sd-form-card {
+  background: var(--sd-surface);
+  border: 1px solid var(--sd-border);
+  border-radius: 8px;
+  padding: 22px;
+}
+
+.sd-form-group {
+  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.sd-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.sd-form-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--sd-text);
+}
+
+.sd-form-input,
+.sd-form-textarea {
+  background: var(--sd-bg);
+  border: 1px solid var(--sd-border);
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 0.84rem;
+  color: var(--sd-text);
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.sd-form-input:focus,
+.sd-form-textarea:focus {
+  border-color: var(--sd-primary);
+  background: var(--sd-surface);
+}
+
+.sd-readonly-card {
+  background: var(--sd-surface);
+  border: 1px solid var(--sd-border);
+  border-radius: 8px;
+  padding: 20px;
+}
+
+.sd-readonly-title {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--sd-text);
+  margin: 0 0 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--sd-border-subtle);
+}
+
+.sd-readonly-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  font-size: 0.8rem;
+  border-bottom: 1px solid var(--sd-border-subtle);
+}
+
+.sd-readonly-item:last-child {
+  border-bottom: none;
+}
+
+.sd-readonly-item .label {
+  color: var(--sd-text-muted);
+}
+
+.sd-readonly-item .val {
+  font-weight: 600;
+  color: var(--sd-text);
+}
+
+/* ==============================================================================
+   SLICING FITUR 1: TAGIHAN SEKOLAH (BILLING CENTER)
+   ============================================================================== */
+.sd-segmented-tabs {
+  display: inline-flex;
+  background: var(--sd-surface);
+  border: 1px solid var(--sd-border);
+  border-radius: 8px;
+  padding: 3px;
+  gap: 3px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.sd-segmented-btn {
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  padding: 6px 14px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--sd-text-muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.sd-segmented-btn.aktif {
+  background: var(--sd-primary-subtle);
+  color: var(--sd-primary);
+  font-weight: 700;
+}
+
+.sd-segmented-count {
+  font-size: 0.68rem;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  background: var(--sd-bg);
+  border: 1px solid var(--sd-border);
+}
+
+.sd-segmented-btn.aktif .sd-segmented-count {
+  background: var(--sd-primary);
+  color: #FFFFFF;
+  border-color: var(--sd-primary);
+}
+
+.sd-bills-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.sd-bill-card {
+  background: var(--sd-surface);
+  border: 1px solid var(--sd-border);
+  border-radius: 10px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.sd-bill-card:hover {
+  border-color: #CBD5E1;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+}
+
+.sd-bill-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 10px;
+}
+
+.sd-bill-cat-badge {
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--sd-bg);
+  color: var(--sd-text-muted);
+  border: 1px solid var(--sd-border);
+}
+
+.sd-bill-cat-badge.spp {
+  background: #F0FDF4;
+  color: #166534;
+  border-color: #DCFCE7;
+}
+
+.sd-bill-cat-badge.gedung {
+  background: #EFF6FF;
+  color: #1E40AF;
+  border-color: #DBEAFE;
+}
+
+.sd-bill-cat-badge.ekskul {
+  background: #FAF5FF;
+  color: #6B21A8;
+  border-color: #F3E8FF;
+}
+
+.sd-bill-title {
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--sd-text);
+  margin: 0 0 4px;
+  line-height: 1.3;
+}
+
+.sd-bill-meta {
+  font-size: 0.72rem;
+  color: var(--sd-text-muted);
+}
+
+.sd-bill-progress-wrap {
+  margin: 14px 0;
+  padding: 10px 12px;
+  background: var(--sd-bg);
+  border-radius: 6px;
+  border: 1px solid var(--sd-border-subtle);
+}
+
+.sd-bill-progress-nums {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.74rem;
+  margin-bottom: 6px;
+}
+
+.sd-bill-card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--sd-border-subtle);
+}
+
+/* ==============================================================================
+   SLICING FITUR 2: RIWAYAT TRANSAKSI & PEMBAYARAN
+   ============================================================================== */
+.sd-trx-feed {
+  background: var(--sd-surface);
+  border: 1px solid var(--sd-border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.sd-trx-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--sd-border-subtle);
+  transition: background 0.15s ease;
+  gap: 14px;
+}
+
+.sd-trx-row:last-child {
+  border-bottom: none;
+}
+
+.sd-trx-row:hover {
+  background: #FAFBFA;
+}
+
+.sd-trx-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.sd-trx-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  background: var(--sd-primary-subtle);
+  border: 1px solid #DCFCE7;
+  color: var(--sd-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sd-trx-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sd-trx-title {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--sd-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sd-trx-meta {
+  font-size: 0.72rem;
+  color: var(--sd-text-muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sd-trx-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+}
+
+.sd-trx-amount {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--sd-text);
+  text-align: right;
+}
+
+/* ==============================================================================
+   SLICING FITUR 4: TABUNGAN DIGITAL SISWA
+   ============================================================================== */
+.sd-pocket-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 20px;
+  margin-bottom: 24px;
+  align-items: stretch;
+}
+
+.sd-pocket-card {
+  background: linear-gradient(135deg, #16834A 0%, #0F5B33 100%);
+  color: #FFFFFF;
+  border-radius: 12px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 8px 24px rgba(22, 131, 74, 0.18);
+  position: relative;
+  overflow: hidden;
+}
+
+.sd-pocket-card::after {
+  content: '';
+  position: absolute;
+  top: -40px;
+  right: -40px;
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.sd-pocket-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 20px;
+}
+
+.sd-pocket-title {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.sd-pocket-acc {
+  font-size: 0.8rem;
+  font-family: monospace;
+  color: rgba(255, 255, 255, 0.9);
+  margin-top: 2px;
+}
+
+.sd-pocket-balance-label {
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.8);
+  display: block;
+}
+
+.sd-pocket-balance {
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.1;
+  margin: 4px 0 16px;
+  color: #FFFFFF;
+}
+
+.sd-pocket-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.sd-pocket-btn-white {
+  background: #FFFFFF;
+  color: #16834A;
+  border: none;
+  border-radius: 6px;
+  padding: 8px 14px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: opacity 0.15s ease;
+}
+
+.sd-pocket-btn-white:hover {
+  opacity: 0.92;
+}
+
+.sd-pocket-btn-ghost {
+  background: rgba(255, 255, 255, 0.15);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 6px;
+  padding: 8px 14px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sd-mutasi-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 18px;
+  border-bottom: 1px solid var(--sd-border-subtle);
+  transition: background 0.15s ease;
+}
+
+.sd-mutasi-item:last-child {
+  border-bottom: none;
+}
+
+.sd-mutasi-item:hover {
+  background: #FAFBFA;
+}
+
+.sd-mutasi-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sd-mutasi-icon.masuk {
+  background: #F0FDF4;
+  color: #16A34A;
+}
+
+.sd-mutasi-icon.keluar {
+  background: #FEF3C7;
+  color: #D97706;
+}
+
+/* ==============================================================================
+   SLICING FITUR 5: PROFIL ORANG TUA & SISWA HUB
+   ============================================================================== */
+.sd-profile-identity-card {
+  background: var(--sd-surface);
+  border: 1px solid var(--sd-border);
+  border-radius: 10px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.sd-profile-avatar-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.sd-profile-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--sd-primary);
+  color: #FFFFFF;
+  font-size: 1.25rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sd-child-card-btn {
+  width: 100%;
+  background: var(--sd-bg);
+  border: 1px solid var(--sd-border);
+  border-radius: 6px;
+  padding: 9px 12px;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  font-size: 0.8rem;
+  color: var(--sd-text);
+  margin-top: 6px;
+  transition: all 0.15s ease;
+}
+
+.sd-child-card-btn.aktif {
+  background: var(--sd-primary-subtle);
+  border-color: #86EFAC;
+  color: var(--sd-primary);
+  font-weight: 600;
+}
+
+/* ==============================================================================
+   MODALS (MINIMALIST MODERN)
+   ============================================================================== */
+.sd-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+.sd-modal-surface {
+  background: var(--sd-surface);
+  border: 1px solid var(--sd-border);
+  border-radius: 10px;
+  width: 100%;
+  max-width: 500px;
+  max-height: calc(100vh - 32px);
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.sd-modal-header {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--sd-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.sd-modal-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--sd-text);
+  margin: 0;
+}
+
+.sd-modal-close-btn {
+  background: transparent;
+  border: none;
+  color: var(--sd-text-muted);
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+}
+
+.sd-modal-close-btn:hover {
+  background: var(--sd-bg);
+  color: var(--sd-text);
+}
+
+.sd-modal-body {
+  padding: 16px 18px;
+  flex: 1;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+.sd-modal-footer {
+  padding: 12px 18px;
+  border-top: 1px solid var(--sd-border);
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  background: var(--sd-bg);
+  flex-shrink: 0;
+}
+
+.sd-modal-amount-box {
+  background: var(--sd-primary-subtle);
+  border: 1px solid #DCFCE7;
+  border-radius: 8px;
+  padding: 10px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.sd-modal-amount-label {
+  font-size: 0.74rem;
+  color: #166534;
+  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sd-modal-amount-num {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--sd-primary);
+  margin: 0;
+}
+
+.sd-modal-radio-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--sd-border);
+  border-radius: 8px;
+  margin-bottom: 10px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  background: var(--sd-surface);
+}
+
+.sd-modal-radio-option:hover {
+  border-color: #CBD5E1;
+}
+
+.sd-modal-radio-option.selected {
+  border-color: var(--sd-primary);
+  background: #FAFEFA;
+}
+
+.sd-bank-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.sd-bank-pill {
+  background: var(--sd-surface);
+  border: 1px solid var(--sd-border);
+  border-radius: 6px;
+  padding: 7px 8px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--sd-text);
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.15s ease;
+}
+
+.sd-bank-pill:hover {
+  border-color: #94A3B8;
+  background: var(--sd-bg);
+}
+
+.sd-bank-pill.selected {
+  border-color: var(--sd-primary);
+  background: var(--sd-primary-subtle);
+  color: var(--sd-primary);
+}
+
+/* ==============================================================================
+   MIDTRANS PAYMENT CHANNEL & INSTRUCTION STYLES
+   ============================================================================== */
+.sd-channel-select {
+  width: 100%;
+  margin-top: 8px;
+  background: var(--sd-surface);
+  border: 1px solid var(--sd-border);
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 0.8rem;
+  color: var(--sd-text);
+  outline: none;
+}
+
+.sd-va-display-box {
+  background: #F8FAFC;
+  border: 1.5px dashed #CBD5E1;
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin: 14px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sd-va-number {
+  font-family: monospace;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: #1E3A8A;
+}
+
+.sd-copy-btn {
+  background: var(--sd-surface);
+  border: 1px solid var(--sd-border);
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--sd-text);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.15s ease;
+}
+
+.sd-copy-btn:hover {
+  background: var(--sd-bg);
+  border-color: #94A3B8;
+}
+
+.sd-copy-btn.copied {
+  background: #F0FDF4;
+  border-color: #86EFAC;
+  color: #166534;
+}
+
+.sd-qris-display-box {
+  background: #F8FAFC;
+  border: 1px solid var(--sd-border);
+  border-radius: 8px;
+  padding: 20px;
+  text-align: center;
+  margin: 14px 0;
+}
+
+.sd-qris-qr-image {
+  width: 200px;
+  height: 200px;
+  margin: 0 auto 12px;
+  display: block;
+  border-radius: 8px;
+  background: #FFFFFF;
+  padding: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+
+.sd-guide-card {
+  background: var(--sd-surface);
+  border: 1px solid var(--sd-border);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-top: 14px;
+  font-size: 0.78rem;
+  color: var(--sd-text);
+  line-height: 1.5;
+}
+
+.sd-guide-tabs {
+  display: flex;
+  gap: 6px;
+  border-bottom: 1px solid var(--sd-border-subtle);
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+}
+
+.sd-guide-tab-btn {
+  background: transparent;
+  border: none;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--sd-text-muted);
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+
+.sd-guide-tab-btn.aktif {
+  background: var(--sd-primary-subtle);
+  color: var(--sd-primary);
+}
+
+.sd-guide-steps {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--sd-text-muted);
+}
+
+.sd-guide-steps li {
+  margin-bottom: 4px;
+}
+
+/* ==============================================================================
+   KUITANSI BUKTI PEMBAYARAN RESMI (LEMBAR DIGITAL & CETAK)
+   ============================================================================== */
+.sd-receipt-paper {
+  background: var(--sd-surface);
+  border: 1px solid var(--sd-border);
+  border-radius: 8px;
+  padding: 24px 28px;
+  margin-bottom: 0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.sd-receipt-kop {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 12px;
+}
+
+.sd-receipt-logo {
+  width: 58px;
+  height: 58px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.sd-receipt-kop-info {
+  flex: 1;
+  text-align: center;
+}
+
+.sd-receipt-school-name {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--sd-primary);
+  margin: 0 0 2px 0;
+  letter-spacing: 0.5px;
+}
+
+.sd-receipt-school-tagline {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #334155;
+  letter-spacing: 0.8px;
+  margin-bottom: 3px;
+  text-transform: uppercase;
+}
+
+.sd-receipt-school-meta {
+  font-size: 0.68rem;
+  color: var(--sd-text-muted);
+  line-height: 1.35;
+}
+
+.sd-receipt-double-line {
+  border: none;
+  border-top: 3px double var(--sd-primary);
+  margin: 0 0 14px 0;
+}
+
+.sd-receipt-title-wrap {
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+.sd-receipt-title {
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--sd-text);
+  margin: 0 0 2px 0;
+  letter-spacing: 0.6px;
+}
+
+.sd-receipt-num {
+  font-size: 0.74rem;
+  color: var(--sd-text-muted);
+}
+
+.sd-receipt-badge-wrap {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+
+.sd-receipt-badge-lunas {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #F0FDF4;
+  border: 1px solid #86EFAC;
+  color: #166534;
+  padding: 3px 12px;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+
+.sd-receipt-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 12px;
+  font-size: 0.82rem;
+}
+
+.sd-receipt-table td {
+  padding: 5px 2px;
+  vertical-align: top;
+}
+
+.sd-receipt-table .sd-lbl {
+  width: 170px;
+  color: var(--sd-text-muted);
+  font-size: 0.8rem;
+}
+
+.sd-receipt-table .sd-sep {
+  width: 14px;
+  color: #94A3B8;
+  text-align: center;
+}
+
+.sd-receipt-table .sd-val {
+  color: var(--sd-text);
+  font-size: 0.82rem;
+}
+
+.sd-receipt-total-card {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 6px;
+  padding: 12px 14px;
+  margin: 12px 0 14px;
+}
+
+.sd-receipt-total-flex {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.sd-receipt-total-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #334155;
+  letter-spacing: 0.4px;
+}
+
+.sd-receipt-total-num {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--sd-primary);
+}
+
+.sd-receipt-terbilang {
+  font-size: 0.73rem;
+  font-style: italic;
+  color: var(--sd-text-muted);
+  margin-top: 5px;
+  border-top: 1px dashed #CBD5E1;
+  padding-top: 5px;
+}
+
+.sd-receipt-legal-note {
+  font-size: 0.68rem;
+  color: var(--sd-text-muted);
+  line-height: 1.4;
+  margin-bottom: 18px;
+  padding: 6px 10px;
+  background: #FAFAFA;
+  border-left: 3px solid var(--sd-primary);
+  border-radius: 0 4px 4px 0;
+}
+
+.sd-receipt-sign-row {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 14px;
+  padding-top: 6px;
+}
+
+.sd-receipt-sign-col {
+  width: 200px;
+  text-align: center;
+  font-size: 0.74rem;
+}
+
+.sd-rc-title {
+  display: block;
+  font-weight: 500;
+  color: var(--sd-text);
+  margin-bottom: 2px;
+}
+
+.sd-rc-sub {
+  display: block;
+  font-size: 0.68rem;
+  color: var(--sd-text-muted);
+}
+
+.sd-rc-space {
+  height: 50px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sd-rc-stamp {
+  border: 1.5px solid var(--sd-primary);
+  color: var(--sd-primary);
+  font-weight: 800;
+  font-size: 0.66rem;
+  letter-spacing: 0.8px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  transform: rotate(-6deg);
+  opacity: 0.88;
+}
+
+.sd-rc-name {
+  border-top: 1px solid var(--sd-text);
+  padding-top: 3px;
+  font-weight: 700;
+  color: var(--sd-text);
+  display: block;
+}
+
+/* ==============================================================================
+   ATURAN CETAK (@media print) DOKUMEN RESMI PORTAL & KUITANSI
+   ============================================================================== */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 8mm 12mm 8mm 12mm;
+  }
+
+  *, *:before, *:after {
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  html, body {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: auto !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 10pt !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Sembunyikan Navigasi, Header, Footer & Tombol Layar */
+  .sd-portal-sidebar,
+  .sd-portal-header,
+  .sd-modal-header,
+  .sd-modal-footer,
+  .sd-modal-close-btn,
+  .layar-saja,
+  button,
+  .sd-btn-primary,
+  .sd-btn-secondary {
+    display: none !important;
+  }
+
+  /* Buka Kunci Wrapper */
+  .sd-portal-container,
+  .sd-portal-main {
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: auto !important;
+    overflow: visible !important;
+    position: static !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #FFFFFF !important;
+  }
+
+  .sd-portal-content {
+    display: none !important;
+  }
+
+  .sd-modal-backdrop {
+    position: static !important;
+    inset: auto !important;
+    background: transparent !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    z-index: auto !important;
+  }
+
+  .sd-modal-surface {
+    position: static !important;
+    box-shadow: none !important;
+    border: none !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+  }
+
+  .sd-modal-body {
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    max-height: none !important;
+    height: auto !important;
+  }
+
+  #area-kuitansi-cetak,
+  #sd-printable-receipt,
+  .sd-receipt-paper {
+    display: block !important;
+    visibility: visible !important;
+    width: 100% !important;
+    max-width: 680px !important;
+    margin: 0 auto !important;
+    padding: 20px 24px !important;
+    background: #FFFFFF !important;
+    border: 1.5px solid #16834A !important;
+    border-radius: 8px !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    box-shadow: none !important;
+  }
+}
+
+/* ANIMASI PULSE REAL-TIME */
+.sd-live-pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #16A34A;
+  display: inline-block;
+  box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.7);
+  animation: sdPulse 1.6s infinite ease-in-out;
+}
+
+@keyframes sdPulse {
+  0% {
+    transform: scale(0.9);
+    box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.7);
+  }
+  70% {
+    transform: scale(1.1);
+    box-shadow: 0 0 0 7px rgba(22, 163, 74, 0);
+  }
+  100% {
+    transform: scale(0.9);
+    box-shadow: 0 0 0 0 rgba(22, 163, 74, 0);
+  }
+}
+
+/* ==============================================================================
+   RESPONSIVE DESIGN (MOBILE & TABLET)
+   ============================================================================== */
+@media (max-width: 1024px) {
+  .sd-identity-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .sd-metrics-row {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .sd-dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+  .sd-pocket-grid {
+    grid-template-columns: 1fr;
+  }
+  .sd-profile-grid {
+    grid-template-columns: 1fr;
+  }
+  .sd-categories-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .sd-portal-sidebar {
+    position: fixed;
+    left: -250px;
+    top: 0;
+    bottom: 0;
+    transition: left 0.25s ease;
+  }
+  .sd-portal-sidebar.open {
+    left: 0;
+  }
+  .sd-portal-mobile-toggle {
+    display: block;
+  }
+  .sd-portal-topbar {
+    padding: 0 16px;
+  }
+  .sd-portal-content {
+    padding: 18px 16px 40px;
+  }
+  .sd-portal-ta-badge {
+    display: none;
+  }
+  .sd-identity-grid {
+    grid-template-columns: 1fr;
+  }
+  .sd-metrics-row {
+    grid-template-columns: 1fr;
+  }
+  .sd-bills-grid {
+    grid-template-columns: 1fr;
+  }
+  .sd-pocket-grid {
+    grid-template-columns: 1fr;
+  }
+  .sd-form-row {
+    grid-template-columns: 1fr;
+  }
+}
+

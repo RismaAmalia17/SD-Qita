@@ -1,0 +1,20 @@
+
+      <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">
+      <head><meta charset="UTF-8" /></head>
+      <body>
+        <table border="1">
+          <tr><th colspan="3" style="font-size:14pt;background:#166534;color:#FFFFFF">SD QITA PURWOKERTO - LAPORAN KEUANGAN SEKOLAH</th></tr>
+          <tr><td><strong>Periode:</strong> Tahun 2026</td><td colspan="2"><strong>Tanggal Pembuatan:</strong> 15 Dec 2026 12:34</td></tr>
+          <tr><th>Total Pemasukan</th><th>Total Pengeluaran</th><th>Selisih (Pemasukan - Pengeluaran)</th></tr>
+          <tr><td>14000000</td><td>110000</td><td>13890000</td></tr>
+          <tr><td colspan="3"></td></tr>
+          <tr><th colspan="3" style="background:#F0FDF4">RINCIAN PEMASUKAN BERDASARKAN SUMBER</th></tr>
+          <tr><th>Sumber</th><th>Jumlah Transaksi</th><th>Total (Rp)</th></tr>
+          <tr><td>Pembayaran Tagihan Sekolah</td><td>17</td><td>14000000</td></tr><tr><td>Pembayaran Pendaftaran PPDB</td><td>0</td><td>0</td></tr>
+          <tr><td colspan="3"></td></tr>
+          <tr><th colspan="3" style="background:#FEF2F2">RINCIAN PENGELUARAN BERDASARKAN KATEGORI</th></tr>
+          <tr><th>Kategori</th><th>Jumlah Transaksi</th><th>Total (Rp)</th></tr>
+          <tr><td>ATK dan Administrasi</td><td>2 (100%)</td><td>110000</td></tr>
+        </table>
+      </body>
+      </html>

@@ -1,0 +1,609 @@
+{
+  "info": {
+    "name": "SD Qita Purwokerto - Express.js API Gateway",
+    "description": "Postman Collection untuk menguji seluruh endpoint REST API Express.js (React -> Express -> Laravel/PHP -> MySQL) pada lingkungan Railway maupun lokal.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "00. Health Check & Gateway",
+      "item": [
+        {
+          "name": "GET /api/health (Status Express & Laravel Internal)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code 200', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test('Gateway Express aktif & Laravel connected', function () {",
+                  "  pm.expect(json.sukses).to.eql(true);",
+                  "  pm.expect(json.arsitektur.gateway).to.include('Express.js');",
+                  "  pm.expect(json.laravel_internal.status).to.eql('connected');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/health"
+          }
+        },
+        {
+          "name": "GET Endpoint Tidak Ditemukan (404 JSON)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code 404', function () { pm.response.to.have.status(404); });",
+                  "const json = pm.response.json();",
+                  "pm.test('Respon JSON error konsisten', function () {",
+                  "  pm.expect(json.sukses).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/endpoint-tidak-ada"
+          }
+        }
+      ]
+    },
+    {
+      "name": "01. Authentication & Session (JWT)",
+      "item": [
+        {
+          "name": "POST /api/login (Admin Valid)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login Admin berhasil 200', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test('Token JWT Admin valid & disimpan ke environment', function () {",
+                  "  pm.expect(json.sukses).to.eql(true);",
+                  "  pm.expect(json.peran).to.eql('admin');",
+                  "  pm.expect(json.token.split('.').length).to.eql(3);",
+                  "  pm.environment.set('admin_token', json.token);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"identitas\":\"{{admin_username}}\",\"kata_sandi\":\"{{admin_password}}\"}"
+            },
+            "url": "{{base_url}}/api/login"
+          }
+        },
+        {
+          "name": "POST /api/login-siswa (Siswa Valid)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login Siswa berhasil 200', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test('Token JWT Siswa valid & disimpan ke environment', function () {",
+                  "  pm.expect(json.sukses).to.eql(true);",
+                  "  pm.expect(json.peran).to.eql('siswa');",
+                  "  pm.expect(json.token.split('.').length).to.eql(3);",
+                  "  pm.environment.set('siswa_token', json.token);",
+                  "  pm.environment.set('siswa_no_reg', json.pengguna.nomor_registrasi);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"identitas\":\"{{siswa_username}}\",\"kata_sandi\":\"{{siswa_password}}\"}"
+            },
+            "url": "{{base_url}}/api/login-siswa"
+          }
+        },
+        {
+          "name": "POST /api/login (Kredensial Kosong -> 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Validasi input kosong 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('sukses false', function () { pm.expect(pm.response.json().sukses).to.eql(false); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"identitas\":\"\",\"kata_sandi\":\"\"}" },
+            "url": "{{base_url}}/api/login"
+          }
+        },
+        {
+          "name": "POST /api/login (Password Salah -> 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Kredensial salah ditolak 401', function () { pm.response.to.have.status(401); });",
+                  "pm.test('sukses false', function () { pm.expect(pm.response.json().sukses).to.eql(false); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"identitas\":\"{{admin_username}}\",\"kata_sandi\":\"sandi_salah_999\"}" },
+            "url": "{{base_url}}/api/login"
+          }
+        },
+        {
+          "name": "GET /api/profil (Verifikasi Sesi Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Profil sesi valid', function () { pm.expect(pm.response.json().sukses).to.eql(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": "{{base_url}}/api/profil"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02. Public Website & PPDB",
+      "item": [
+        {
+          "name": "GET /api/profil-sekolah",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test('Data profil sekolah tersedia', function () {",
+                  "  pm.expect(json.sukses).to.eql(true);",
+                  "  pm.expect(json.data).to.have.property('nama_sekolah');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": { "method": "GET", "url": "{{base_url}}/api/profil-sekolah" }
+        },
+        {
+          "name": "GET /api/umum/program-unggulan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Daftar program array', function () { pm.expect(pm.response.json().data).to.be.an('array'); });"
+                ]
+              }
+            }
+          ],
+          "request": { "method": "GET", "url": "{{base_url}}/api/umum/program-unggulan" }
+        },
+        {
+          "name": "GET /api/umum/persyaratan-pendaftaran",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', function () { pm.response.to.have.status(200); });"]
+              }
+            }
+          ],
+          "request": { "method": "GET", "url": "{{base_url}}/api/umum/persyaratan-pendaftaran" }
+        },
+        {
+          "name": "GET /api/umum/informasi-wawancara",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', function () { pm.response.to.have.status(200); });"]
+              }
+            }
+          ],
+          "request": { "method": "GET", "url": "{{base_url}}/api/umum/informasi-wawancara" }
+        },
+        {
+          "name": "GET /api/umum/testimoni",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', function () { pm.response.to.have.status(200); });"]
+              }
+            }
+          ],
+          "request": { "method": "GET", "url": "{{base_url}}/api/umum/testimoni" }
+        },
+        {
+          "name": "POST /api/umum/testimoni (Input Invalid -> 422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Validasi testimoni invalid 422', function () { pm.response.to.have.status(422); });",
+                  "pm.test('sukses false', function () { pm.expect(pm.response.json().sukses).to.eql(false); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"nama_pengirim\":\"A\",\"kategori_pengirim\":\"Salah\",\"isi_testimoni\":\"Pendek\"}" },
+            "url": "{{base_url}}/api/umum/testimoni"
+          }
+        },
+        {
+          "name": "GET /api/umum/cek-status-pendaftaran/REG-2026-7792",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Nomor registrasi cocok', function () { pm.expect(pm.response.json().data.nomor_registrasi).to.eql('REG-2026-7792'); });"
+                ]
+              }
+            }
+          ],
+          "request": { "method": "GET", "url": "{{base_url}}/api/umum/cek-status-pendaftaran/REG-2026-7792" }
+        },
+        {
+          "name": "GET /api/umum/tagihan-pembayaran/REG-2026-7792",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', function () { pm.response.to.have.status(200); });"]
+              }
+            }
+          ],
+          "request": { "method": "GET", "url": "{{base_url}}/api/umum/tagihan-pembayaran/REG-2026-7792" }
+        },
+        {
+          "name": "GET /api/umum/cek-status-pendaftaran/TIDAK-ADA (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 404', function () { pm.response.to.have.status(404); });"]
+              }
+            }
+          ],
+          "request": { "method": "GET", "url": "{{base_url}}/api/umum/cek-status-pendaftaran/REG-TIDAK-ADA-999" }
+        }
+      ]
+    },
+    {
+      "name": "03. Portal Admin (RBAC & Modul Administrasi)",
+      "item": [
+        {
+          "name": "GET /api/admin/statistik-dasbor (Tanpa Token -> 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Ditolak tanpa JWT 401', function () { pm.response.to.have.status(401); });"]
+              }
+            }
+          ],
+          "request": { "method": "GET", "url": "{{base_url}}/api/admin/statistik-dasbor" }
+        },
+        {
+          "name": "GET /api/admin/statistik-dasbor (Token Siswa -> 403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('RBAC menolak role siswa 403', function () { pm.response.to.have.status(403); });"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{siswa_token}}" }],
+            "url": "{{base_url}}/api/admin/statistik-dasbor"
+          }
+        },
+        {
+          "name": "GET /api/admin/statistik-dasbor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Statistik dasbor valid', function () { pm.expect(pm.response.json().sukses).to.eql(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": "{{base_url}}/api/admin/statistik-dasbor"
+          }
+        },
+        {
+          "name": "GET /api/admin/pendaftaran",
+          "event": [
+            {
+              "listen": "test",
+              "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', function () { pm.response.to.have.status(200); });"] }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": "{{base_url}}/api/admin/pendaftaran"
+          }
+        },
+        {
+          "name": "GET /api/admin/wawancara",
+          "event": [
+            {
+              "listen": "test",
+              "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', function () { pm.response.to.have.status(200); });"] }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": "{{base_url}}/api/admin/wawancara"
+          }
+        },
+        {
+          "name": "GET /api/admin/siswa",
+          "event": [
+            {
+              "listen": "test",
+              "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', function () { pm.response.to.have.status(200); });"] }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": "{{base_url}}/api/admin/siswa"
+          }
+        },
+        {
+          "name": "GET /api/admin/pengguna",
+          "event": [
+            {
+              "listen": "test",
+              "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', function () { pm.response.to.have.status(200); });"] }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": "{{base_url}}/api/admin/pengguna"
+          }
+        },
+        {
+          "name": "GET /api/admin/tagihan",
+          "event": [
+            {
+              "listen": "test",
+              "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', function () { pm.response.to.have.status(200); });"] }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": "{{base_url}}/api/admin/tagihan"
+          }
+        },
+        {
+          "name": "GET /api/admin/master-tarif",
+          "event": [
+            {
+              "listen": "test",
+              "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', function () { pm.response.to.have.status(200); });"] }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": "{{base_url}}/api/admin/master-tarif"
+          }
+        },
+        {
+          "name": "GET /api/admin/transaksi",
+          "event": [
+            {
+              "listen": "test",
+              "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', function () { pm.response.to.have.status(200); });"] }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": "{{base_url}}/api/admin/transaksi"
+          }
+        },
+        {
+          "name": "GET /api/admin/pengeluaran",
+          "event": [
+            {
+              "listen": "test",
+              "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', function () { pm.response.to.have.status(200); });"] }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": "{{base_url}}/api/admin/pengeluaran"
+          }
+        },
+        {
+          "name": "GET /api/admin/laporan",
+          "event": [
+            {
+              "listen": "test",
+              "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', function () { pm.response.to.have.status(200); });"] }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": "{{base_url}}/api/admin/laporan"
+          }
+        },
+        {
+          "name": "GET /api/admin/tabungan",
+          "event": [
+            {
+              "listen": "test",
+              "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', function () { pm.response.to.have.status(200); });"] }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": "{{base_url}}/api/admin/tabungan"
+          }
+        },
+        {
+          "name": "GET /api/admin/profil-sekolah",
+          "event": [
+            {
+              "listen": "test",
+              "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', function () { pm.response.to.have.status(200); });"] }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": "{{base_url}}/api/admin/profil-sekolah"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. Portal Siswa / Wali Murid",
+      "item": [
+        {
+          "name": "GET /api/siswa/ringkasan/{{siswa_no_reg}}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Ringkasan siswa valid', function () { pm.expect(pm.response.json().sukses).to.eql(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{siswa_token}}" }],
+            "url": "{{base_url}}/api/siswa/ringkasan/{{siswa_no_reg}}"
+          }
+        },
+        {
+          "name": "GET /api/siswa/tagihan/{{siswa_no_reg}}",
+          "event": [
+            {
+              "listen": "test",
+              "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', function () { pm.response.to.have.status(200); });"] }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{siswa_token}}" }],
+            "url": "{{base_url}}/api/siswa/tagihan/{{siswa_no_reg}}"
+          }
+        },
+        {
+          "name": "GET /api/siswa/tabungan/{{siswa_no_reg}}",
+          "event": [
+            {
+              "listen": "test",
+              "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', function () { pm.response.to.have.status(200); });"] }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{siswa_token}}" }],
+            "url": "{{base_url}}/api/siswa/tabungan/{{siswa_no_reg}}"
+          }
+        },
+        {
+          "name": "GET /api/siswa/transaksi/{{siswa_no_reg}}",
+          "event": [
+            {
+              "listen": "test",
+              "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', function () { pm.response.to.have.status(200); });"] }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{siswa_token}}" }],
+            "url": "{{base_url}}/api/siswa/transaksi/{{siswa_no_reg}}"
+          }
+        }
+      ]
+    }
+  ]
+}
