@@ -43,10 +43,12 @@ COPY bootstrap ./bootstrap
 COPY config ./config
 COPY database ./database
 COPY public ./public
-COPY resources/views ./resources/views
 COPY routes ./routes
 COPY storage ./storage
 COPY artisan ./artisan
+
+# Pastikan direktori resources/views tersedia untuk Laravel
+RUN mkdir -p resources/views
 
 # Salin skrip entrypoint Apache + Railway port & env mapping
 COPY docker/laravel/entrypoint.sh /usr/local/bin/entrypoint.sh
