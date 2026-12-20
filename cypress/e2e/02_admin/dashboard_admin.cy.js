@@ -41,22 +41,19 @@ describe('Pengujian Dashboard Admin — Website SD Qita Purwokerto', () => {
       cy.get('.sd-admin-welcome-title').should('be.visible').and('contain.text', 'Selamat Datang');
       cy.get('.sd-admin-sidebar').should('be.visible');
 
-      // 4 Kartu Statistik cocok dengan angka database
-      cy.get('.sd-admin-stat-grid .sd-admin-stat-card').should('have.length', 4).then(($cards) => {
-        expect($cards.eq(0).text()).to.include('Total Pendaftar');
-        expect($cards.eq(0).find('.sd-admin-stat-value').text().trim()).to.eq(String(ks.total_pendaftar.jumlah));
+      // 4 Kartu Statistik cocok dengan angka database (gunakan .should agar menunggu render React)
+      cy.get('.sd-admin-stat-grid .sd-admin-stat-card').should('have.length', 4);
+      cy.get('.sd-admin-stat-grid .sd-admin-stat-card').eq(0).should('contain.text', 'Total Pendaftar');
+      cy.get('.sd-admin-stat-grid .sd-admin-stat-card').eq(0).find('.sd-admin-stat-value').should('have.text', String(ks.total_pendaftar.jumlah));
 
-        expect($cards.eq(1).text()).to.include('Total Siswa Aktif');
-        expect($cards.eq(1).find('.sd-admin-stat-value').text().trim()).to.eq(String(ks.total_siswa.jumlah));
+      cy.get('.sd-admin-stat-grid .sd-admin-stat-card').eq(1).should('contain.text', 'Total Siswa Aktif');
+      cy.get('.sd-admin-stat-grid .sd-admin-stat-card').eq(1).find('.sd-admin-stat-value').should('have.text', String(ks.total_siswa.jumlah));
 
-        expect($cards.eq(2).text()).to.include('Tagihan Aktif');
-        expect($cards.eq(2).find('.sd-admin-stat-value').text().trim()).to.eq(String(ks.tagihan_aktif.jumlah));
-        expect($cards.eq(2).text()).to.include('Rp');
+      cy.get('.sd-admin-stat-grid .sd-admin-stat-card').eq(2).should('contain.text', 'Tagihan Aktif').and('contain.text', 'Rp');
+      cy.get('.sd-admin-stat-grid .sd-admin-stat-card').eq(2).find('.sd-admin-stat-value').should('have.text', String(ks.tagihan_aktif.jumlah));
 
-        expect($cards.eq(3).text()).to.include('Transaksi Berhasil');
-        expect($cards.eq(3).find('.sd-admin-stat-value').text().trim()).to.eq(String(ks.transaksi_pembayaran.jumlah));
-        expect($cards.eq(3).text()).to.include('Rp');
-      });
+      cy.get('.sd-admin-stat-grid .sd-admin-stat-card').eq(3).should('contain.text', 'Transaksi Berhasil').and('contain.text', 'Rp');
+      cy.get('.sd-admin-stat-grid .sd-admin-stat-card').eq(3).find('.sd-admin-stat-value').should('have.text', String(ks.transaksi_pembayaran.jumlah));
     });
 
     cy.wrap(jsErrors).should('have.length', 0);
